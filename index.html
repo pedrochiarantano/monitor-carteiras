@@ -2216,6 +2216,21 @@ const AAS = {mer:"br", perfil:{br:1, gl:1}, livre:{br:false, gl:false}, w:{}, re
 const COR_AA = "#224725", COR_AAB = "#8b918a", COR_AAI = "#cf7d45";
 const PER_AA = [["tudo","Desde 2008"],["10a","10 anos"],["5a","5 anos"],["3a","3 anos"],["1a","12 meses"],["custom","Personalizado"]];
 const JAN_AA = [6, 12, 24, 36, 60];
+/* janelas fixas de referência (data-base exclusiva → fim inclusivo) */
+const JAN_FIXAS_AA = [{nome:"Janela boa", ini:"2015-12-31", fim:"2019-12-31"}, {nome:"Janela ruim", ini:"2019-12-31", fim:"2024-12-31"}];
+function aaResumo(m, ini, fim){
+  const d = AA[m], w = AAS.w[m].map(x=>(+x||0)/100), R = d._r, K = R.length;
+  let a = 0; while (a < d.datas.length && d.datas[a] <= ini) a++;
+  let b = d.datas.length - 1; while (b > a && d.datas[b] > fim) b--;
+  const n = b - a + 1; if (n < 20) return null;
+  const port = new Float64Array(n);
+  for (let k=0;k<K;k++){ if (!w[k]) continue; const r = R[k]; for (let t=0;t<n;t++) port[t] += w[k]*r[a+t]; }
+  let sl = 0, sb = 0, si = 0, s1 = 0, s2 = 0;
+  for (let t=0;t<n;t++){ const x = port[t]; sl += Math.log(1+x); sb += Math.log(1+R[0][a+t]); if (d._ipca) si += Math.log(1+d._ipca[a+t]); s1 += x; s2 += x*x; }
+  const vol = Math.sqrt(Math.max(0, (s2 - s1*s1/n)/(n-1))*252);
+  return {ini:a>0?d.datas[a-1]:d.datas[0], fim:d.datas[b], total:Math.exp(sl)-1, ret:aaAnual(sl,n), bench:aaAnual(sb,n), benchTot:Math.exp(sb)-1,
+          ipca:d._ipca?aaAnual(si,n):null, vol, dd:aaDD(port).dd};
+}
 const NOME_PERFIL_AA = {Defensive:"Conservador", Moderate:"Moderado", Aggressive:"Arrojado"};
 function carregarAA(){
   if (aaCarga) return aaCarga;
@@ -2376,17 +2391,26 @@ function vAlocacao(){
     h += `<div class="mini" style="grid-template-columns:repeat(5,1fr)"><div><span>Pior janela</span><b>${rt(piorJ.v)}</b><span style="text-transform:none;letter-spacing:0;font-weight:500">até ${fimJ(piorJ.t)}</span></div><div><span>Mediana</span><b>${rt(mediana)}</b><span style="text-transform:none;letter-spacing:0;font-weight:500">${rotJ}</span></div><div><span>Melhor janela</span><b>${rt(melhorJ.v)}</b><span style="text-transform:none;letter-spacing:0;font-weight:500">até ${fimJ(melhorJ.t)}</span></div><div><span>Janelas positivas</span><b>${pct(pos/jv.length,0)}</b><span style="text-transform:none;letter-spacing:0;font-weight:500">de ${nf0.format(jv.length)}</span></div><div><span>Acima do ${esc(bn)}</span><b>${pct(acima/jv.length,0)}</b><span style="text-transform:none;letter-spacing:0;font-weight:500">das janelas</span></div></div>`;
     h += grafLinhas("aaJan", jx, [{nome:"Carteira", cor:COR_AA, ys:jyP, w:2.2}, {nome:bn, cor:COR_AAB, dash:"6 4", ys:jyB}], {h:260, aria:"Retorno em janelas móveis"});
   } else h += `<div class="empty small">O período escolhido é menor que a janela de ${AAS.jan} meses.</div>`;
+  // janelas fixas de referência (independentes do período escolhido)
+  const fx = JAN_FIXAS_AA.map(j=>Object.assign({j}, aaResumo(m, j.ini, j.fim)||{}));
+  h += `<h3 style="margin:22px 0 4px">Janelas de referência</h3><p class="sub">Mesma alocação em dois períodos fixos, independentes do período escolhido acima</p>
+    <div class="tw" style="max-height:none"><table class="ftab aat"><thead><tr><th>Janela</th><th>Período</th><th class="r">Retorno total</th><th class="r">Retorno a.a.</th><th class="r">${esc(bn)} a.a.</th><th class="r">Acima do ${esc(bn)}</th>${br?`<th class="r">Real a.a.</th>`:""}<th class="r">Vol a.a.</th><th class="r">Perda máxima</th><th></th></tr></thead><tbody>`;
+  fx.forEach(x=>{ if (x.ret==null){ h += `<tr><td><b>${esc(x.j.nome)}</b></td><td colspan="${br?9:8}" class="muted">sem dados</td></tr>`; return; }
+    h += `<tr><td><b>${esc(x.j.nome)}</b></td><td>${dtBR(x.ini)} a ${dtBR(x.fim)}</td><td class="r">${rt(x.total)}</td><td class="r"><b>${rt(x.ret)}</b></td><td class="r">${rt(x.bench)}</td><td class="r">${ppF(x.ret - x.bench)}</td>${br?`<td class="r">${x.ipca!=null?(()=>{ const r = (1+x.ret)/(1+x.ipca)-1; return "IPCA " + (r<0?"− ":"+ ") + rt(Math.abs(r)); })():"–"}</td>`:""}<td class="r">${rt(x.vol,1)}</td><td class="r">${rt(x.dd,1)}</td>
+      <td class="r"><button class="chipbtn" data-aafx="${x.j.ini}|${x.j.fim}" title="Usar essa janela como período da página">Ver no período</button></td></tr>`; });
+  h += `</tbody></table></div><p class="fonte">Janela boa: de jan/2016 a dez/2019. Janela ruim: de jan/2020 a dez/2024. Acima do ${esc(bn)}: diferença entre os retornos anualizados.</p>`;
   h += `</div>`;
   h += `<p class="fonte">Até ${dtBR(d.corte)}, séries das planilhas AssetAllocation${br?"BR":"GL"} (Quantum Axis); depois, Histórico de Cotação da Comdinheiro${br?" (ETFs em dólar convertidos pela PTAX nas classes internacionais) e IPCA do Banco Central":" (ETFs de referência em dólar)"}. Retorno histórico de uma alocação estática, sem custos nem impostos; não é garantia de retorno futuro.</p>`;
   return h;
 }
 document.addEventListener("click", e=>{
-  const t = e.target.closest ? e.target.closest("[data-aamer],[data-aaper],[data-aaperf],[data-aajan],#aaReset") : null; if (!t || !AA) return;
+  const t = e.target.closest ? e.target.closest("[data-aamer],[data-aaper],[data-aaperf],[data-aajan],[data-aafx],#aaReset") : null; if (!t || !AA) return;
   const d = t.dataset, m = AAS.mer;
   if (d.aamer){ AAS.mer = d.aamer; render(); return; }
   if (d.aaper){ AAS.per = d.aaper; if (d.aaper==="custom" && !AAS.ini){ const [a] = aaJanela(AA[m]); AAS.ini = a>0 ? AA[m].datas[a-1] : AA[m].datas[0]; } render(); return; }
   if (d.aaperf!=null){ const i = +d.aaperf; AAS.perfil[m] = i; AAS.livre[m] = false; AAS.w[m] = AA[m].perfis[i].bandas.map(b=>Math.round(b[1]*1000)/10); render(); return; }
   if (d.aajan){ AAS.jan = +d.aajan; render(); return; }
+  if (d.aafx){ const [i, f] = d.aafx.split("|"); AAS.per = "custom"; AAS.ini = i; AAS.fim = f; render(); window.scrollTo({top:0, behavior:"smooth"}); return; }
   if (t.id==="aaReset"){ AAS.livre[m] = false; AAS.w[m] = null; AAS.ret[m] = null; render(); return; }
 });
 document.addEventListener("input", e=>{
