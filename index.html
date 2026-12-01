@@ -2343,7 +2343,7 @@ function vAlocacao(){
   const somaOk = Math.abs(c.wsum - 1) < 1e-6;
   const rr = c.ipca!=null ? (1+c.ret)/(1+c.ipca) - 1 : null;
   const dd = c.dd, ddTxt = dd.iT>=0 ? `${dtBR(d.datas[c.a+dd.iT])} · ${dd.iT-dd.iPk} dias de queda · ${dd.iRec>=0 ? `${dd.iRec-dd.iT} de recuperação` : "não recuperado"}` : "sem queda no período";
-  h += `<div class="tiles">
+  h += `<div class="tiles mt">
     <div class="tile dest"><div class="k">Retorno esperado</div><div class="v">${br?"IPCA + ":""}${rt(c.esp)}</div><div class="s">${br?"real ":""}a.a. pelas premissas por classe<br>${perf?`objetivo ${aaPerfilNome(perf)}: ${br?"IPCA + ":""}${rt(perf.objetivo)}`:""}</div></div>
     <div class="tile"><div class="k">Retorno histórico</div><div class="v">${rt(c.ret)}</div><div class="s">a.a. · ${esc(bn)} ${rt(c.bench)}${rr!=null?`<br>real: IPCA + ${rt(rr)} (IPCA ${rt(c.ipca)})`:""}</div></div>
     <div class="tile"><div class="k">Volatilidade</div><div class="v">${rt(c.vol)}</div><div class="s">a.a. · faixa ${esc(aaPerfilNome(perf))} ${rt(c.volMin)} a ${rt(c.volMax)}${c.divRat?`<br>diversificação ${nf2.format(c.divRat)}`:""}</div></div>
