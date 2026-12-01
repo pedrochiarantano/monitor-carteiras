@@ -2217,7 +2217,10 @@ const COR_AA = "#224725", COR_AAB = "#8b918a", COR_AAI = "#cf7d45";
 const PER_AA = [["tudo","Desde 2008"],["10a","10 anos"],["5a","5 anos"],["3a","3 anos"],["1a","12 meses"],["custom","Personalizado"]];
 const JAN_AA = [6, 12, 24, 36, 60];
 /* janelas fixas de referência (data-base exclusiva → fim inclusivo) */
-const JAN_FIXAS_AA = [{nome:"Janela boa", ini:"2015-12-31", fim:"2019-12-31"}, {nome:"Janela ruim", ini:"2019-12-31", fim:"2024-12-31"}];
+const JAN_FIXAS_AA = {
+  br: [{nome:"Janela boa", ini:"2015-12-31", fim:"2019-12-31", rot:"jan/2016 a dez/2019"}, {nome:"Janela ruim", ini:"2019-12-31", fim:"2024-12-31", rot:"jan/2020 a dez/2024"}],
+  gl: [{nome:"Janela boa", ini:"2020-03-31", fim:"2021-12-31", rot:"abr/2020 a dez/2021"}, {nome:"Janela ruim", ini:"2014-02-28", fim:"2020-03-31", rot:"mar/2014 a mar/2020"}]
+};
 function aaResumo(m, ini, fim){
   const d = AA[m], w = AAS.w[m].map(x=>(+x||0)/100), R = d._r, K = R.length;
   let a = 0; while (a < d.datas.length && d.datas[a] <= ini) a++;
@@ -2392,13 +2395,13 @@ function vAlocacao(){
     h += grafLinhas("aaJan", jx, [{nome:"Carteira", cor:COR_AA, ys:jyP, w:2.2}, {nome:bn, cor:COR_AAB, dash:"6 4", ys:jyB}], {h:260, aria:"Retorno em janelas móveis"});
   } else h += `<div class="empty small">O período escolhido é menor que a janela de ${AAS.jan} meses.</div>`;
   // janelas fixas de referência (independentes do período escolhido)
-  const fx = JAN_FIXAS_AA.map(j=>Object.assign({j}, aaResumo(m, j.ini, j.fim)||{}));
+  const fx = JAN_FIXAS_AA[m].map(j=>Object.assign({j}, aaResumo(m, j.ini, j.fim)||{}));
   h += `<h3 style="margin:22px 0 4px">Janelas de referência</h3><p class="sub">Mesma alocação em dois períodos fixos, independentes do período escolhido acima</p>
     <div class="tw" style="max-height:none"><table class="ftab aat"><thead><tr><th>Janela</th><th>Período</th><th class="r">Retorno total</th><th class="r">Retorno a.a.</th><th class="r">${esc(bn)} a.a.</th><th class="r">Acima do ${esc(bn)}</th>${br?`<th class="r">Real a.a.</th>`:""}<th class="r">Vol a.a.</th><th class="r">Perda máxima</th><th></th></tr></thead><tbody>`;
   fx.forEach(x=>{ if (x.ret==null){ h += `<tr><td><b>${esc(x.j.nome)}</b></td><td colspan="${br?9:8}" class="muted">sem dados</td></tr>`; return; }
     h += `<tr><td><b>${esc(x.j.nome)}</b></td><td>${dtBR(x.ini)} a ${dtBR(x.fim)}</td><td class="r">${rt(x.total)}</td><td class="r"><b>${rt(x.ret)}</b></td><td class="r">${rt(x.bench)}</td><td class="r">${ppF(x.ret - x.bench)}</td>${br?`<td class="r">${x.ipca!=null?(()=>{ const r = (1+x.ret)/(1+x.ipca)-1; return "IPCA " + (r<0?"− ":"+ ") + rt(Math.abs(r)); })():"–"}</td>`:""}<td class="r">${rt(x.vol,1)}</td><td class="r">${rt(x.dd,1)}</td>
       <td class="r"><button class="chipbtn" data-aafx="${x.j.ini}|${x.j.fim}" title="Usar essa janela como período da página">Ver no período</button></td></tr>`; });
-  h += `</tbody></table></div><p class="fonte">Janela boa: de jan/2016 a dez/2019. Janela ruim: de jan/2020 a dez/2024. Acima do ${esc(bn)}: diferença entre os retornos anualizados.</p>`;
+  h += `</tbody></table></div><p class="fonte">${JAN_FIXAS_AA[m].map(j=>`${j.nome}: ${j.rot}`).join(". ")}. Acima do ${esc(bn)}: diferença entre os retornos anualizados.</p>`;
   h += `</div>`;
   h += `<p class="fonte">Até ${dtBR(d.corte)}, séries das planilhas AssetAllocation${br?"BR":"GL"} (Quantum Axis); depois, Histórico de Cotação da Comdinheiro${br?" (ETFs em dólar convertidos pela PTAX nas classes internacionais) e IPCA do Banco Central":" (ETFs de referência em dólar)"}. Retorno histórico de uma alocação estática, sem custos nem impostos; não é garantia de retorno futuro.</p>`;
   return h;
