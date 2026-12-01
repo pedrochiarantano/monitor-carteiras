@@ -1783,7 +1783,7 @@ function corRet(x){ return x==null ? "" : x<0 ? ` class="r neg"` : ` class="r"`;
 window._gc = window._gc || {};
 function grafLinhas(id, xs, series, o){
   o = Object.assign({h:300, W:1000, yfmt:null, tipfmt:v=>rt(v), zero:true, rotFim:true}, o||{});
-  const W = o.W, H = o.h, L = 52, R = o.rotFim ? 118 : 16, T = 14, B = 28;
+  const W = o.W, H = o.h, L = o.L || 52, R = o.rotFim ? 118 : 16, T = 14, B = 28;
   const vals = []; series.forEach(s=>s.ys.forEach(v=>{ if (v!=null && isFinite(v)) vals.push(v); }));
   if (!vals.length || xs.length<2) return `<div class="empty small">Sem dados no período.</div>`;
   let mn = Math.min(...vals), mx = Math.max(...vals); if (o.zero){ mn = Math.min(mn,0); mx = Math.max(mx,0); }
@@ -1809,7 +1809,10 @@ function grafLinhas(id, xs, series, o){
   ord.forEach(se=>{
     let d = "", pen = false;
     se.ys.forEach((v,i)=>{ if (v==null || !isFinite(v)) { pen = false; return; } d += (pen?"L":"M") + X(xs[i]).toFixed(1) + "," + Y(v).toFixed(1); pen = true; });
-    if (se.area && d){ const iu = se.ys.reduce((a,v,i)=>v!=null&&isFinite(v)?i:a, 0); s += `<path d="${d}L${X(xs[iu]).toFixed(1)},${Y(Math.max(mn,0)).toFixed(1)}L${X(xs[0]).toFixed(1)},${Y(Math.max(mn,0)).toFixed(1)}Z" fill="${se.area}" stroke="none"/>`; }
+    // ponto final extra em posição fracionária (ex.: cruzamento do zero entre dois anos)
+    const fimX = se.ys.fim ? (()=>{ const f = se.ys.fim[0], i0 = Math.min(Math.floor(f), xs.length-1), i1 = Math.min(i0+1, xs.length-1); return xs[i0] + (xs[i1]-xs[i0])*(f-i0); })() : null;
+    if (fimX!=null && d) d += "L" + X(fimX).toFixed(1) + "," + Y(se.ys.fim[1]).toFixed(1);
+    if (se.area && d){ const iu = se.ys.reduce((a,v,i)=>v!=null&&isFinite(v)?i:a, 0), xa = fimX!=null ? fimX : xs[iu]; s += `<path d="${d}L${X(xa).toFixed(1)},${Y(Math.max(mn,0)).toFixed(1)}L${X(xs[0]).toFixed(1)},${Y(Math.max(mn,0)).toFixed(1)}Z" fill="${se.area}" stroke="none"/>`; }
     s += `<path d="${d}" fill="none" stroke="${se.cor}" stroke-width="${se.w || (se.dash?1.6:2)}" ${se.dash?`stroke-dasharray="${se.dash}"`:""} stroke-linejoin="round" stroke-linecap="round"/>`;
   });
   // rótulos no fim, sem sobreposição
@@ -2076,7 +2079,13 @@ function simProj(total, retReal, gasto, n, mult){
   return af;
 }
 function simEsgota(af){ for (let i=0;i<af.length;i++) if (af[i] <= 0) return i; return null; }
-function simSerie(af){ let fim = false; return af.map(v=>{ if (fim) return null; if (v <= 0){ fim = true; return 0; } return v; }); }
+/* série do gráfico: some no ano do esgotamento; o último trecho vai até o ponto em que a reta cruza o zero
+   (fim = [índice fracionário, 0]), para a inclinação não mudar no fim */
+function simSerie(af){
+  const k = simEsgota(af), ys = af.map((v,i)=> k===null || i < k ? v : null);
+  if (k !== null && k > 0){ const a = af[k-1], b = af[k]; ys.fim = [k-1 + (a > b ? a/(a-b) : 1), 0]; }
+  return ys;
+}
 
 function carregarEstudos(){
   if (simCarga) return simCarga;
@@ -2150,7 +2159,7 @@ function vPlanejamento(){
     <p class="small ${alterado?"":"muted"}" style="margin:8px 0 0" role="status">${esc(simMsg || (alterado ? "Alterações não salvas." : simNome ? "Estudo salvo." : ""))}</p></div>`;
   // gráfico principal
   const xs = [...Array(51)].map((_,i)=>a0+i), marcas = xs.filter(x=>(x-a0)%5===0).map(x=>[x, String(x)]);
-  const oG = {h:340, zero:true, rotFim:false, xmarks:marcas, xfmt:x=>String(x), yfmt:v=>"R$ "+nf0.format(v/1e6)+" mi", tipfmt:v=>mi1(v)};
+  const oG = {h:340, L:70, zero:true, rotFim:false, xmarks:marcas, xfmt:x=>String(x), yfmt:v=>"R$ "+nf0.format(v/1e6)+" mi", tipfmt:v=>mi1(v)};
   h += `<div class="card"><h2>Evolução do patrimônio real</h2><p class="sub">Em R$ de ${fmtMesS(s.mes)}, líquido de inflação, IR e taxas</p>`
     + (tem ? grafLinhas("simMain", xs, [{nome:"Patrimônio real", cor:"#224725", w:2.5, area:"rgba(0,191,133,.12)", ys:simSerie(af)}], oG)
            : `<div class="empty">Informe o patrimônio e o gasto mensal para gerar a projeção.</div>`)
