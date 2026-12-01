@@ -10,7 +10,7 @@ Site estático (GitHub Pages) com login por usuário e senha. **Os dados de clie
 - `data/posicoes.enc`, `meta.enc`, `historico.enc`: posições da Comdinheiro, atualizadas todo dia útil às 07:17 pelo GitHub Actions.
 - `data/duracoes.enc`: duration estimada dos fundos (carteira aberta na CVM + taxas ANBIMA), recalculada todo dia 16. Estimativas anteriores são mantidas quando um ativo não é recalculado.
 - `data/fundos_cadastro.enc`: cadastro do Monitor de Fundos (ativos, classes, segmentos e benchmarks), editável na aba **Cadastro**.
-- Ramo `base-fundos` (regravado a cada atualização, sem histórico, para o repositório não crescer): `fundos_base.enc` (cotas, índices, captação e proventos dos últimos ~5 anos), `fundos.enc` (métricas, ranking e status das fontes) e `fundos_series.enc` (séries semanais para os gráficos) `performance.enc` e `performance_off.enc` (Monitor de Performance onshore e offshore). Atualizado todo dia útil junto com as posições; quando alguém cadastra um ativo, o histórico dele é baixado na hora (`tools/atualizar_fundos.py --modo novos`).
+- Ramo `base-fundos` (regravado a cada atualização, sem histórico, para o repositório não crescer): `fundos_base.enc` (cotas, índices, captação e proventos dos últimos ~5 anos), `fundos.enc` (métricas, ranking e status das fontes) e `fundos_series.enc` (séries semanais para os gráficos) `performance.enc` e `performance_off.enc` (Monitor de Performance onshore e offshore) e `aa.enc` (Asset Allocation). Atualizado todo dia útil junto com as posições; quando alguém cadastra um ativo, o histórico dele é baixado na hora (`tools/atualizar_fundos.py --modo novos`).
 - `data/cotas_carteiras.enc`: lista das cotas das carteiras dos clientes na Comdinheiro (Ext_<carteira>_Cota) e datas de início da gestão; `tools/atualizar_cotas.py` gera `cotas.enc` (rentabilidade mensal desde o início contra CDI e CDI+, mostrada na aba Carteiras) até o último fechamento mensal.
 - `data/config.enc`: IPS, carteira modelo, classificações, durations manuais e alertas reconhecidos. **Os jobs automáticos nunca alteram este arquivo**; só a página, quando alguém edita.
 
@@ -33,3 +33,12 @@ Edições de IPS, modelo, classificação, durations manuais e o cadastro de fun
 ## Usuários
 
 Administradores criam e removem usuários em **Acesso**. Remover um usuário tira o acesso pela página; para invalidar de vez o que ele já poderia ter decifrado, é preciso trocar a `DATA_KEY` e recifrar os arquivos.
+
+## Simulação · Asset Allocation
+
+Simula uma alocação estática por classe de ativos, local (R$) ou offshore (US$), com as bandas por perfil e
+as premissas de retorno das planilhas AssetAllocationBR/GL. Base histórica: as séries diárias das planilhas
+(Quantum Axis) de 2008 a 30/11/2023, cifradas em `data/aa_base.enc`; depois disso, Comdinheiro (mesmos índices
+locais; ETFs de referência em dólar, convertidos pela PTAX nas classes internacionais da carteira local) e
+IPCA do Banco Central. `tools/asset_allocation.py` e `tools/atualizar_aa.py` geram `aa.enc`; o período, as
+janelas móveis e todos os indicadores são calculados no navegador.

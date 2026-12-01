@@ -13,7 +13,7 @@ on:
       tarefa:
         description: "O que atualizar antes de publicar"
         type: choice
-        options: [diario, posicoes, fundos, performance, cotas, duracoes, tudo, so-publicar]
+        options: [diario, posicoes, fundos, performance, cotas, alocacao, duracoes, tudo, so-publicar]
         default: diario
 
 permissions:
@@ -88,6 +88,16 @@ jobs:
           COMDINHEIRO_COTAS_PASS: ${{ secrets.COMDINHEIRO_COTAS_PASS }}
           DATA_KEY: ${{ secrets.DATA_KEY }}
         run: python tools/atualizar_cotas.py data _base ${{ github.event_name == 'schedule' && '--se-necessario' || '' }}
+      - name: Asset Allocation (séries das classes de ativos, Comdinheiro)
+        if: (github.event_name == 'schedule' && github.event.schedule != '41 11 16 * *') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["alocacao","diario","tudo"]'), inputs.tarefa))
+        continue-on-error: true
+        env:
+          COMDINHEIRO_USER: ${{ secrets.COMDINHEIRO_USER }}
+          COMDINHEIRO_PASS: ${{ secrets.COMDINHEIRO_PASS }}
+          COMDINHEIRO_PERF_USER: ${{ secrets.COMDINHEIRO_PERF_USER }}
+          COMDINHEIRO_PERF_PASS: ${{ secrets.COMDINHEIRO_PERF_PASS }}
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+        run: python tools/atualizar_aa.py data _base ${{ github.event_name == 'schedule' && '--se-necessario' || '' }}
       - name: Monitor de Fundos (histórico dos ativos recém-cadastrados)
         if: github.event_name == 'push'
         env:
@@ -143,7 +153,7 @@ jobs:
           cp index.html _site/
           cp -r data _site/
           cp _base/fundos.enc _base/fundos_series.enc _site/data/
-          for f in performance.enc performance_off.enc cotas.enc; do if [ -f _base/$f ]; then cp _base/$f _site/data/; fi; done
+          for f in performance.enc performance_off.enc cotas.enc aa.enc; do if [ -f _base/$f ]; then cp _base/$f _site/data/; fi; done
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

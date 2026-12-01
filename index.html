@@ -293,6 +293,7 @@ body.sd-min .sd-sub,body.sd-min .sd-nav button .car{display:none !important}
 details.simadv{border-top:1px solid var(--borda);padding-top:10px;margin-top:6px}
 details.simadv summary{cursor:pointer;font-size:12.5px;font-weight:700;margin-bottom:10px}
 .tile.aviso{background:var(--creme-2);border-color:var(--pessego)}
+.aat td{white-space:nowrap}.aat input[type=number]{width:66px}.aat td.aa-fora input{border-color:#cf7d45;background:#fff2e6}
 @media (max-width:1100px){.grid.simg{grid-template-columns:1fr}}
 @media print{#side,.top,#foot,.phead-r,#simSalvar,#simNome,.sd-tg{display:none !important} body.comside{padding-left:0} main{padding:0}}
 </style>
@@ -330,7 +331,7 @@ details.simadv summary{cursor:pointer;font-size:12.5px;font-weight:700;margin-bo
     </div>
     <div class="sd-grp" data-grp="s">
       <button data-secao="s" title="Simulação" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="8" y="6" width="8" height="3.2" rx="1" fill="currentColor"/><circle cx="9" cy="13" r="1.1" fill="currentColor"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/><circle cx="15" cy="13" r="1.1" fill="currentColor"/><circle cx="9" cy="17" r="1.1" fill="currentColor"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/><circle cx="15" cy="17" r="1.1" fill="currentColor"/></svg><span>Simulação</span><svg class="car" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="sd-sub"><a href="#planejamento" data-v="planejamento">Planejamento Patrimonial</a></div>
+      <div class="sd-sub"><a href="#alocacao" data-v="alocacao">Asset Allocation</a><a href="#planejamento" data-v="planejamento">Planejamento Patrimonial</a></div>
     </div>
   </nav>
   <div class="sd-fim">
@@ -1013,7 +1014,10 @@ function render(){
 function cabecalho(){
   const sub = document.getElementById("hdrSub"), ft = document.getElementById("foot");
   document.getElementById("hdrTit").textContent = S.secao==="f" ? "Fundos" : S.secao==="p" ? "Performances" : S.secao==="s" ? "Simulação" : "Carteiras";
-  if (S.secao==="s"){
+  if (S.secao==="s" && S.view==="alocacao"){
+    sub.textContent = AA ? `Séries até ${dtBR(AA.ref)} · atualizado em ${dtBR((AA.gerado_em||"").slice(0,10))} ${(AA.gerado_em||"").slice(11,16)}` : "";
+    ft.innerHTML = "Etti Partners | Uso interno e confidencial. Simulação ilustrativa: retornos históricos não garantem retornos futuros.";
+  } else if (S.secao==="s"){
     sub.textContent = "Projeção de longevidade patrimonial";
     ft.innerHTML = "Etti Partners | Uso interno e confidencial. Simulação ilustrativa, com premissas informadas pelo usuário.";
   } else if (S.secao==="p"){
@@ -1695,7 +1699,7 @@ document.addEventListener("click", e=>{
   const t = e.target.closest("button,[data-fsort],[data-isort],[data-fclose]"); if (!t) return;
   const d = t.dataset;
   if (d.secao && d.secao===S.secao && S.view!=="acesso"){ S.grpFechado = !S.grpFechado; render(); return; }
-  if (d.secao){ S.grpFechado = false; irPara(d.secao==="f" ? (S.ultF||"fundos") : d.secao==="p" ? (S.ultP||"performance") : d.secao==="s" ? (S.ultS||"planejamento") : (S.ultC||"painel")); return; }
+  if (d.secao){ S.grpFechado = false; irPara(d.secao==="f" ? (S.ultF||"fundos") : d.secao==="p" ? (S.ultP||"performance") : d.secao==="s" ? (S.ultS||"alocacao") : (S.ultC||"painel")); return; }
   if (d.fgrp){ F.grupo = d.fgrp; F.classe = ""; render(); return; }
   if (t.id==="sdToggle"){ const m = !document.body.classList.contains("sd-min"); document.body.classList.toggle("sd-min", m); try { localStorage.setItem("etti_menu_min", m?"1":""); } catch (x) {} return; }
   if (d.fsort){ const k = d.fsort; F.sort = {k, d: F.sort.k===k ? -F.sort.d : (k==="nome"||k==="rank"?1:-1)}; render(); return; }
@@ -1797,7 +1801,7 @@ function grafLinhas(id, xs, series, o){
   const dias = (x1-x0)/864e5, marcas = o.xmarks ? o.xmarks.slice() : [];
   const d0 = new Date(x0), d1 = new Date(x1);
   if (o.xmarks) {}
-  else if (dias > 500){ for (let y = d0.getFullYear()+1; y <= d1.getFullYear(); y++) marcas.push([new Date(y,0,1).getTime(), String(y)]); }
+  else if (dias > 500){ const ny = d1.getFullYear() - d0.getFullYear(), st = Math.max(1, Math.ceil(ny / Math.max(1, Math.floor((W - L - R)/62)))); for (let y = d0.getFullYear()+1; y <= d1.getFullYear(); y++) if ((y - d0.getFullYear() - 1) % st === 0) marcas.push([new Date(y,0,1).getTime(), String(y)]); }
   else { const st = dias > 200 ? 3 : 1; for (let m = new Date(d0.getFullYear(), d0.getMonth()+1, 1); m <= d1; m = new Date(m.getFullYear(), m.getMonth()+st, 1)) marcas.push([m.getTime(), m.toLocaleDateString("pt-BR",{month:"short"}).replace(".","") + (m.getMonth()===0||dias>200?"/"+String(m.getFullYear()).slice(2):"")]); }
   marcas.forEach(([t,l])=>{ s += `<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${H-B}" stroke="#f2f3ee"/><text x="${X(t)}" y="${H-9}" font-size="11" text-anchor="middle" fill="#5f645f">${l}</text>`; });
   // linhas: referências primeiro (atrás)
@@ -2041,7 +2045,7 @@ function secaoRentab(P_){
 /* =====================================================================
    Simulação · Planejamento patrimonial (projeção de longevidade do patrimônio em termos reais)
    ===================================================================== */
-const SEC_S = new Set(["planejamento"]);
+const SEC_S = new Set(["alocacao","planejamento"]);
 const SIM_PADRAO = {mes:"", patBR:0, patUSD:0, cambio:5, gasto:0, rec:0, ret:105, cdi:12, infl:8.7, ir:15, adm:0.27, perf:10, fed:3, fedp:0.75, cpi:2};
 let SIM = Object.assign({}, SIM_PADRAO), SIMEST = null, simCarga = null, simNome = "", simMsg = "", simSalvo = JSON.stringify(SIM);
 const MESES_S = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
@@ -2204,6 +2208,201 @@ document.addEventListener("click", e=>{
   if (t.id==="simSalvar"){ const n = (document.getElementById("simNome").value||"").trim(); if (!n){ simMsg = "Dê um nome ao estudo."; render(); return; } gravarEstudo(n); return; }
   if (t.id==="simNovo"){ SIM = Object.assign({}, SIM_PADRAO, {mes:mesAtualS()}); simNome = ""; simSalvo = JSON.stringify(SIM); simMsg = ""; render(); return; }
 });
+/* =====================================================================
+   Simulação · Asset Allocation (alocação estática por classe de ativos, com histórico desde 2008)
+   ===================================================================== */
+let AA = null, aaCarga = null, aaErro = null;
+const AAS = {mer:"br", perfil:{br:1, gl:1}, livre:{br:false, gl:false}, w:{}, ret:{}, per:"tudo", ini:"", fim:"", jan:12};
+const COR_AA = "#224725", COR_AAB = "#8b918a", COR_AAI = "#cf7d45";
+const PER_AA = [["tudo","Desde 2008"],["10a","10 anos"],["5a","5 anos"],["3a","3 anos"],["1a","12 meses"],["custom","Personalizado"]];
+const JAN_AA = [6, 12, 24, 36, 60];
+const NOME_PERFIL_AA = {Defensive:"Conservador", Moderate:"Moderado", Aggressive:"Arrojado"};
+function carregarAA(){
+  if (aaCarga) return aaCarga;
+  aaCarga = lerJSON("data/aa.enc").then(decifrar).then(x=>{
+    ["br","gl"].forEach(m=>{ const d = x[m];
+      d._t = d.datas.map(s=>new Date(s+"T12:00:00").getTime());
+      d._r = d.r.map(c=>Float64Array.from(c, v=>v/1e8));
+      if (d.ipca) d._ipca = Float64Array.from(d.ipca, v=>v/1e8); });
+    AA = x;
+  }).catch(e=>{ aaErro = /aa\.enc|404/.test(e.message||"") ? "ainda não gerado" : e.message; }).then(()=>render());
+  return aaCarga;
+}
+function aaPerfilNome(p){ return NOME_PERFIL_AA[p.nome] || p.nome; }
+function aaIniciar(m){
+  const d = AA[m];
+  if (!AAS.w[m]) AAS.w[m] = d.perfis[AAS.perfil[m]].bandas.map(b=>Math.round(b[1]*1000)/10);
+  if (!AAS.ret[m]) AAS.ret[m] = d.ret.map(v=>Math.round(v*10000)/100);
+}
+/* janela: retornos dos índices a..b (a data-base é a véspera de a) */
+function aaJanela(d){
+  const n = d.datas.length;
+  const fim = AAS.per==="custom" && AAS.fim ? AAS.fim : d.datas[n-1];
+  let b = n-1; while (b>0 && d.datas[b] > fim) b--;
+  let ini = null;
+  if (AAS.per==="custom") ini = AAS.ini || null;
+  else if (AAS.per!=="tudo"){ const anos = {"10a":10,"5a":5,"3a":3,"1a":1}[AAS.per]; const x = new Date(d.datas[b]+"T12:00:00"); x.setFullYear(x.getFullYear()-anos); ini = x.toISOString().slice(0,10); }
+  let a = 0; if (ini) while (a < b && d.datas[a] <= ini) a++;
+  if (b - a < 20) a = Math.max(0, b - 20);
+  return [a, b];
+}
+function aaAnual(soma, n){ return Math.exp(soma*252/n) - 1; }
+function aaDD(port){
+  let cum = 1, pk = 1, dd = 0, iT = -1, iPk = 0, pkIdx = 0, longo = 0, ini = -1;
+  const serie = new Float64Array(port.length);
+  for (let t=0;t<port.length;t++){
+    cum *= 1 + port[t];
+    if (cum >= pk){ pk = cum; pkIdx = t; if (ini>=0){ longo = Math.max(longo, t - ini); ini = -1; } }
+    else if (ini<0) ini = pkIdx;
+    const x = cum/pk - 1; serie[t] = x;
+    if (x < dd){ dd = x; iT = t; iPk = pkIdx; }
+  }
+  if (ini>=0) longo = Math.max(longo, port.length - 1 - ini);
+  let iRec = -1;
+  if (iT>=0){ for (let t=iT+1;t<port.length;t++) if (serie[t] >= -1e-12){ iRec = t; break; } }
+  return {serie, dd, iT, iPk, iRec, longo};
+}
+function aaCalc(m){
+  const d = AA[m], [a, b] = aaJanela(d), n = b - a + 1, K = d._r.length, R = d._r;
+  const w = AAS.w[m].map(x=>(+x||0)/100), wsum = w.reduce((s,x)=>s+x,0);
+  const port = new Float64Array(n);
+  for (let k=0;k<K;k++){ if (!w[k]) continue; const r = R[k]; for (let t=0;t<n;t++) port[t] += w[k]*r[a+t]; }
+  // estatísticas por classe e covariância
+  const med = [], cls = [];
+  for (let k=0;k<K;k++){ const r = R[k]; let s=0, sl=0, mn=Infinity; for (let t=a;t<=b;t++){ s+=r[t]; sl+=Math.log(1+r[t]); if (r[t]<mn) mn=r[t]; } med.push(s/n); cls.push({ret:aaAnual(sl,n), min:mn}); }
+  const cov = []; for (let i=0;i<K;i++) cov.push(new Float64Array(K));
+  for (let i=0;i<K;i++) for (let j=i;j<K;j++){ const ri = R[i], rj = R[j], mi = med[i], mj = med[j]; let s=0; for (let t=a;t<=b;t++) s += (ri[t]-mi)*(rj[t]-mj); cov[i][j] = cov[j][i] = s/(n-1); }
+  cls.forEach((c,k)=>{ c.vol = Math.sqrt(cov[k][k]*252); });
+  const varP = (ws)=>{ let v=0; for (let i=0;i<K;i++){ if (!ws[i]) continue; for (let j=0;j<K;j++) v += ws[i]*ws[j]*cov[i][j]; } return v; };
+  const vp = varP(w), vol = Math.sqrt(vp*252);
+  cls.forEach((c,k)=>{ let s=0; for (let j=0;j<K;j++) s += w[j]*cov[k][j]; c.contrib = vp>0 ? w[k]*s/vp : 0; });
+  let sl=0, mn=Infinity, iMn=0; for (let t=0;t<n;t++){ sl += Math.log(1+port[t]); if (port[t]<mn){ mn=port[t]; iMn=t; } }
+  const ret = aaAnual(sl, n);
+  const bench = cls[0].ret;
+  let ipca = null; if (d._ipca){ let s=0; for (let t=a;t<=b;t++) s += Math.log(1+d._ipca[t]); ipca = aaAnual(s, n); }
+  // faixa de volatilidade do perfil: mínimo (bandas mínimas, sobra no caixa) e máximo (defensivas no mínimo, demais no máximo)
+  const bd = d.perfis[AAS.perfil[m]].bandas;
+  const wMin = bd.map((x,k)=>k===0?0:x[0]); wMin[0] = Math.max(0, 1 - wMin.reduce((s,x)=>s+x,0));
+  let wMax = bd.map((x,k)=>k<3?x[0]:x[2]); const sMax = wMax.reduce((s,x)=>s+x,0); wMax = wMax.map(x=>x/(sMax||1));
+  const esp = AAS.ret[m].reduce((s,x,k)=>s + (+x||0)/100*w[k], 0);
+  const dd = aaDD(port);
+  const somaVolW = cls.reduce((s,c,k)=>s + w[k]*c.vol, 0);
+  return {d, a, b, n, w, wsum, port, cls, ret, vol, bench, ipca, esp, dd, piorDia:mn, piorDiaData:d.datas[a+iMn],
+          volMin:Math.sqrt(varP(wMin)*252), volMax:Math.sqrt(varP(wMax)*252), divRat: somaVolW>0 ? vol/somaVolW : null,
+          stress: cls.reduce((s,c,k)=>s + w[k]*c.min, 0)};
+}
+function aaFora(m, k){ const b = AA[m].perfis[AAS.perfil[m]].bandas[k], x = (+AAS.w[m][k]||0)/100; return x < b[0]-1e-9 || x > b[2]+1e-9; }
+function aaPasso(n){ return Math.max(1, Math.ceil(n/700)); }
+function aaDistrib(mu, sd, rotulo){
+  const W = 600, H = 260, L = 40, R = 16, T = 18, B = 34;
+  if (!(sd>0)) return `<div class="empty small">Sem volatilidade no período.</div>`;
+  const x0 = mu - 4*sd, x1 = mu + 4*sd, pdf = x=>Math.exp(-0.5*((x-mu)/sd)**2)/(sd*Math.sqrt(2*Math.PI)), ym = pdf(mu);
+  const X = x => L + (W-L-R)*(x-x0)/(x1-x0), Y = y => T + (H-T-B)*(1 - y/ym);
+  const lo = mu - 2.57*sd, hi = mu + 2.57*sd, pts = [], area = [];
+  for (let i=0;i<=160;i++){ const x = x0 + (x1-x0)*i/160; pts.push(`${X(x).toFixed(1)},${Y(pdf(x)).toFixed(1)}`); if (x>=lo && x<=hi) area.push(`${X(x).toFixed(1)},${Y(pdf(x)).toFixed(1)}`); }
+  const f1 = v=>(v<0?"−":"")+nf1.format(Math.abs(v*100))+"%";
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Distribuição de retornos anuais">`;
+  s += `<polygon points="${X(lo).toFixed(1)},${Y(0)} ${area.join(" ")} ${X(hi).toFixed(1)},${Y(0)}" fill="#b6d7a8" opacity=".45"/>`;
+  s += `<polyline points="${pts.join(" ")}" fill="none" stroke="${COR_AA}" stroke-width="2"/>`;
+  s += `<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#c9d3c4"/>`;
+  [[lo,"1%"],[mu,"média"],[hi,"99%"]].forEach(([x,t],i)=>{ s += `<line x1="${X(x)}" x2="${X(x)}" y1="${T}" y2="${Y(0)}" stroke="${i===1?COR_AA:"#8b918a"}" stroke-dasharray="${i===1?"":"4 3"}"/><text x="${X(x)}" y="${T-5}" text-anchor="middle" font-size="11" fill="#4a5a4c">${t} ${f1(x)}</text>`; });
+  if (0 > x0 && 0 < x1) s += `<line x1="${X(0)}" x2="${X(0)}" y1="${T+8}" y2="${Y(0)}" stroke="#4a5a4c" stroke-width="1"/>`;
+  for (let i=-3;i<=3;i++){ const x = mu + i*sd; s += `<text x="${X(x)}" y="${H-B+16}" text-anchor="middle" font-size="11" fill="#4a5a4c">${f1(x)}</text>`; }
+  s += `<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="#4a5a4c">${esc(rotulo)}</text>`;
+  return s + `</svg>`;
+}
+function vAlocacao(){
+  if (!AA){ carregarAA(); return cabec("Simulação", "Asset Allocation", "") + `<div class="card"><div class="empty">${aaErro ? `Séries do Asset Allocation ${esc(aaErro)}. Elas são geradas pela atualização diária.` : "Carregando séries…"}</div></div>`; }
+  const m = AAS.mer, d = AA[m], br = m==="br"; aaIniciar(m);
+  const c = aaCalc(m), bn = d.bench, base = c.a>0 ? d.datas[c.a-1] : "2007-12-31", fim = d.datas[c.b];
+  const anos = c.n/252, perf = d.perfis[AAS.perfil[m]];
+  const dir = `<div class="flt" style="margin:0"><button class="chipbtn" data-aamer="br" aria-pressed="${br}">Local (R$)</button><button class="chipbtn" data-aamer="gl" aria-pressed="${!br}">Offshore (US$)</button></div>`;
+  let h = cabec("Simulação", "Asset Allocation", `Carteira ${br?"local, em reais":"offshore, em dólares"} · alocação estática rebalanceada diariamente · ${dtBR(base)} a ${dtBR(fim)}`, dir);
+  // período
+  h += `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="flt" style="margin:0">${PER_AA.map(([k,t])=>`<button class="chipbtn" data-aaper="${k}" aria-pressed="${AAS.per===k}">${t}</button>`).join("")}</div>
+    <div class="flt" style="margin:0"><label class="small">De <input type="date" id="aaIni" value="${esc(AAS.per==="custom"?(AAS.ini||base):base)}" min="${d.datas[0]}" max="${d.datas[d.datas.length-1]}"></label><label class="small">Até <input type="date" id="aaFim" value="${esc(fim)}" min="${d.datas[0]}" max="${d.datas[d.datas.length-1]}"></label><span class="muted small">${nf0.format(c.n)} dias úteis · ${nf1.format(anos)} anos</span></div></div></div>`;
+  // indicadores
+  const somaOk = Math.abs(c.wsum - 1) < 1e-6;
+  const rr = c.ipca!=null ? (1+c.ret)/(1+c.ipca) - 1 : null;
+  const dd = c.dd, ddTxt = dd.iT>=0 ? `${dtBR(d.datas[c.a+dd.iT])} · ${dd.iT-dd.iPk} dias de queda · ${dd.iRec>=0 ? `${dd.iRec-dd.iT} de recuperação` : "não recuperado"}` : "sem queda no período";
+  h += `<div class="tiles">
+    <div class="tile dest"><div class="k">Retorno esperado</div><div class="v">${br?"IPCA + ":""}${rt(c.esp)}</div><div class="s">${br?"real ":""}a.a. pelas premissas por classe<br>${perf?`objetivo ${aaPerfilNome(perf)}: ${br?"IPCA + ":""}${rt(perf.objetivo)}`:""}</div></div>
+    <div class="tile"><div class="k">Retorno histórico</div><div class="v">${rt(c.ret)}</div><div class="s">a.a. · ${esc(bn)} ${rt(c.bench)}${rr!=null?`<br>real: IPCA + ${rt(rr)} (IPCA ${rt(c.ipca)})`:""}</div></div>
+    <div class="tile"><div class="k">Volatilidade</div><div class="v">${rt(c.vol)}</div><div class="s">a.a. · faixa ${esc(aaPerfilNome(perf))} ${rt(c.volMin)} a ${rt(c.volMax)}${c.divRat?`<br>diversificação ${nf2.format(c.divRat)}`:""}</div></div>
+    <div class="tile${dd.dd < -0.1 ? " aviso" : ""}"><div class="k">Perda máxima</div><div class="v">${rt(dd.dd)}</div><div class="s">${ddTxt}<br>queda mais longa: ${nf0.format(dd.longo)} dias úteis</div></div>
+    <div class="tile"><div class="k">Intervalo de 1 ano (99%)</div><div class="v" style="font-size:22px">${rt(c.esp-2.57*c.vol,1)} a ${rt(c.esp+2.57*c.vol,1)}</div><div class="s">retorno esperado ± 2,57 × volatilidade<br>pior dia: ${rt(c.piorDia)} em ${dtBR(c.piorDiaData)}</div></div></div>`;
+  // alocação
+  const nomes = d.perfis.map((p,i)=>`<button class="chipbtn" data-aaperf="${i}" aria-pressed="${!AAS.livre[m] && AAS.perfil[m]===i}">${esc(aaPerfilNome(p))}</button>`).join("");
+  let t = `<div class="tw" style="max-height:none"><table class="ftab aat"><thead><tr><th>Classe</th><th class="r">Mín.</th><th class="r">Alocação %</th><th class="r">Máx.</th><th class="r" data-tip="Premissa de retorno ${br?"real (acima do IPCA)":"absoluto"} ao ano, editável">Ret. esperado %</th><th class="r">Retorno a.a.</th>${br?`<th class="r" data-tip="Retorno histórico descontado o IPCA do período">Real a.a.</th>`:""}<th class="r">Vol a.a.</th><th class="r">Pior dia</th><th class="r" data-tip="Parcela do risco (variância) da carteira que vem da classe, considerando as correlações">Contrib. risco</th></tr></thead><tbody>`;
+  d.classes.forEach((k,i)=>{ const b = perf.bandas[i], x = c.cls[i], fora = aaFora(m,i);
+    t += `<tr><td><span data-tip="${esc("Até "+dtBR(d.corte)+": "+k.hist+"\nDepois: "+k.atual+" (Comdinheiro)")}">${esc(k.nome.replace(/\s+/g," "))}</span></td><td class="r muted">${pct(b[0],0)}</td>
+      <td class="r${fora?" aa-fora":""}"><input type="number" id="aaw${i}" data-aaw="${i}" value="${AAS.w[m][i]}" step="0.5" min="0" max="100" aria-label="Alocação em ${esc(k.nome)} (%)"${fora?` title="Fora da banda do perfil"`:""}></td><td class="r muted">${pct(b[2],0)}</td>
+      <td class="r"><input type="number" id="aar${i}" data-aar="${i}" value="${AAS.ret[m][i]}" step="0.25" aria-label="Retorno esperado de ${esc(k.nome)} (%)"></td>
+      <td class="r">${rt(x.ret)}</td>${br?`<td class="r">${c.ipca!=null?rt((1+x.ret)/(1+c.ipca)-1):"–"}</td>`:""}<td class="r">${rt(x.vol,1)}</td><td class="r">${rt(x.min,1)}</td><td class="r">${c.w[i]?pct(x.contrib,0):dashF}</td></tr>`; });
+  t += `<tr class="tot"><td><b>Carteira</b></td><td></td><td class="r"><b${somaOk?"":` style="color:#b4541b"`}>${nf1.format(c.wsum*100)}%</b></td><td></td><td class="r"><b>${rt(c.esp)}</b></td><td class="r"><b>${rt(c.ret)}</b></td>${br?`<td class="r"><b>${rr!=null?rt(rr):"–"}</b></td>`:""}<td class="r"><b>${rt(c.vol,1)}</b></td><td class="r"><b>${rt(c.piorDia,1)}</b></td><td class="r"><b>100%</b></td></tr></tbody></table></div>`;
+  h += `<div class="card mt"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h2>Alocação</h2><p class="sub">${AAS.livre[m]?`Personalizada · bandas do perfil ${esc(aaPerfilNome(perf))}`:`Perfil ${esc(aaPerfilNome(perf))} · alocação no meio das bandas`}${somaOk?"":` · <b style="color:#b4541b">a soma está em ${nf1.format(c.wsum*100)}%</b>`}</p></div>
+    <div class="flt" style="margin:0">${nomes}<button class="chipbtn" id="aaReset" title="Volta às alocações e premissas da planilha">Restaurar</button></div></div>${t}
+    <p class="fonte">Retornos, volatilidade e pior dia de cada classe no período escolhido. Passe o mouse no nome da classe para ver o índice usado.</p></div>`;
+  // gráficos
+  const passo = aaPasso(c.n), xs = [], yP = [], yB = [], yI = [], yD = [];
+  let cp = 1, cb = 1, ci = 1;
+  xs.push(new Date(base+"T12:00:00").getTime()); yP.push(0); yB.push(0); yI.push(0); yD.push(0);
+  for (let t2=0;t2<c.n;t2++){ cp *= 1+c.port[t2]; cb *= 1+d._r[0][c.a+t2]; if (d._ipca) ci *= 1+d._ipca[c.a+t2];
+    if (t2 % passo === 0 || t2 === c.n-1){ xs.push(d._t[c.a+t2]); yP.push(cp-1); yB.push(cb-1); yI.push(ci-1); yD.push(dd.serie[t2]); } }
+  const serAc = [{nome:"Carteira", cor:COR_AA, ys:yP, w:2.4}, {nome:bn, cor:COR_AAB, dash:"6 4", ys:yB}].concat(br ? [{nome:"IPCA", cor:COR_AAI, dash:"2 3", ys:yI}] : []);
+  h += `<div class="grid g2 mt"><div class="card"><h2>Retorno acumulado</h2><p class="sub">Carteira contra ${esc(bn)}${br?" e IPCA":""}</p>${grafLinhas("aaAc", xs, serAc, {h:300, W:600, aria:"Retorno acumulado da alocação"})}</div>
+    <div class="card"><h2>Drawdown</h2><p class="sub">Queda em relação ao último pico</p>${grafLinhas("aaDD", xs, [{nome:"Carteira", cor:COR_AA, ys:yD}], {h:300, W:600, yfmt:v=>nf0.format(v*100)+"%", tipfmt:v=>rt(v,1), aria:"Drawdown da alocação"})}</div></div>`;
+  // volatilidade móvel 252 e distribuição
+  const xv = [], yv = []; let s1 = 0, s2 = 0;
+  for (let t2=0;t2<c.n;t2++){ const x = c.port[t2]; s1 += x; s2 += x*x;
+    if (t2 >= 252){ const y = c.port[t2-252]; s1 -= y; s2 -= y*y; }
+    if (t2 >= 251 && (t2 % passo === 0 || t2 === c.n-1)){ const k = Math.min(t2+1, 252), v = Math.max(0, (s2 - s1*s1/k)/(k-1)); xv.push(d._t[c.a+t2]); yv.push(Math.sqrt(v*252)); } }
+  h += `<div class="grid g2 mt"><div class="card"><h2>Volatilidade móvel 12M</h2><p class="sub">252 dias úteis</p>${xv.length>1 ? grafLinhas("aaVol", xv, [{nome:"Carteira", cor:COR_AA, ys:yv}], {h:300, W:600, yfmt:v=>nf0.format(v*100)+"%", tipfmt:v=>rt(v,1), aria:"Volatilidade móvel de 12 meses"}) : `<div class="empty small">Período menor que 12 meses.</div>`}</div>
+    <div class="card"><h2>Distribuição de retornos em 1 ano</h2><p class="sub">Normal com o retorno esperado e a volatilidade histórica · faixa de 99% em verde</p>${aaDistrib(c.esp, c.vol, br ? "Retorno real (acima do IPCA) em 12 meses" : "Retorno em 12 meses")}</div></div>`;
+  // janelas móveis
+  const L = AAS.jan*21, cum = new Float64Array(c.n+1), cumB = new Float64Array(c.n+1); cum[0] = 1; cumB[0] = 1;
+  for (let t2=0;t2<c.n;t2++){ cum[t2+1] = cum[t2]*(1+c.port[t2]); cumB[t2+1] = cumB[t2]*(1+d._r[0][c.a+t2]); }
+  const anu = x => AAS.jan>12 ? Math.pow(1+x, 12/AAS.jan) - 1 : x;
+  const jv = [], jx = [], jyP = [], jyB = []; let piorJ = null, melhorJ = null, pos = 0, acima = 0;
+  for (let t2=L;t2<=c.n;t2++){ const rp = anu(cum[t2]/cum[t2-L]-1), rb = anu(cumB[t2]/cumB[t2-L]-1); jv.push(rp);
+    if (rp > 0) pos++; if (rp > rb) acima++;
+    if (!piorJ || rp < piorJ.v) piorJ = {v:rp, t:t2}; if (!melhorJ || rp > melhorJ.v) melhorJ = {v:rp, t:t2};
+    if ((t2-L) % passo === 0 || t2 === c.n){ jx.push(d._t[c.a+t2-1]); jyP.push(rp); jyB.push(rb); } }
+  const ord = jv.slice().sort((x,y)=>x-y), mediana = ord.length ? ord[Math.floor(ord.length/2)] : null;
+  const rotJ = AAS.jan>12 ? "a.a." : "no período", fimJ = t2=>dtBR(d.datas[c.a+t2-1]);
+  h += `<div class="card mt"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h2>Janelas móveis</h2><p class="sub">Retorno de todas as janelas de ${AAS.jan} meses dentro do período${AAS.jan>12?", anualizado":""}, contra ${esc(bn)}</p></div>
+    <div class="flt" style="margin:0">${JAN_AA.map(j=>`<button class="chipbtn" data-aajan="${j}" aria-pressed="${AAS.jan===j}">${j} meses</button>`).join("")}</div></div>`;
+  if (jv.length){
+    h += `<div class="mini" style="grid-template-columns:repeat(5,1fr)"><div><span>Pior janela</span><b>${rt(piorJ.v)}</b><span style="text-transform:none;letter-spacing:0;font-weight:500">até ${fimJ(piorJ.t)}</span></div><div><span>Mediana</span><b>${rt(mediana)}</b><span style="text-transform:none;letter-spacing:0;font-weight:500">${rotJ}</span></div><div><span>Melhor janela</span><b>${rt(melhorJ.v)}</b><span style="text-transform:none;letter-spacing:0;font-weight:500">até ${fimJ(melhorJ.t)}</span></div><div><span>Janelas positivas</span><b>${pct(pos/jv.length,0)}</b><span style="text-transform:none;letter-spacing:0;font-weight:500">de ${nf0.format(jv.length)}</span></div><div><span>Acima do ${esc(bn)}</span><b>${pct(acima/jv.length,0)}</b><span style="text-transform:none;letter-spacing:0;font-weight:500">das janelas</span></div></div>`;
+    h += grafLinhas("aaJan", jx, [{nome:"Carteira", cor:COR_AA, ys:jyP, w:2.2}, {nome:bn, cor:COR_AAB, dash:"6 4", ys:jyB}], {h:260, aria:"Retorno em janelas móveis"});
+  } else h += `<div class="empty small">O período escolhido é menor que a janela de ${AAS.jan} meses.</div>`;
+  h += `</div>`;
+  h += `<p class="fonte">Até ${dtBR(d.corte)}, séries das planilhas AssetAllocation${br?"BR":"GL"} (Quantum Axis); depois, Histórico de Cotação da Comdinheiro${br?" (ETFs em dólar convertidos pela PTAX nas classes internacionais) e IPCA do Banco Central":" (ETFs de referência em dólar)"}. Retorno histórico de uma alocação estática, sem custos nem impostos; não é garantia de retorno futuro.</p>`;
+  return h;
+}
+document.addEventListener("click", e=>{
+  const t = e.target.closest ? e.target.closest("[data-aamer],[data-aaper],[data-aaperf],[data-aajan],#aaReset") : null; if (!t || !AA) return;
+  const d = t.dataset, m = AAS.mer;
+  if (d.aamer){ AAS.mer = d.aamer; render(); return; }
+  if (d.aaper){ AAS.per = d.aaper; if (d.aaper==="custom" && !AAS.ini){ const [a] = aaJanela(AA[m]); AAS.ini = a>0 ? AA[m].datas[a-1] : AA[m].datas[0]; } render(); return; }
+  if (d.aaperf!=null){ const i = +d.aaperf; AAS.perfil[m] = i; AAS.livre[m] = false; AAS.w[m] = AA[m].perfis[i].bandas.map(b=>Math.round(b[1]*1000)/10); render(); return; }
+  if (d.aajan){ AAS.jan = +d.aajan; render(); return; }
+  if (t.id==="aaReset"){ AAS.livre[m] = false; AAS.w[m] = null; AAS.ret[m] = null; render(); return; }
+});
+document.addEventListener("input", e=>{
+  const t = e.target, d = t.dataset || {}; if (!AA || (d.aaw==null && d.aar==null)) return;
+  const m = AAS.mer, v = t.value === "" ? 0 : +t.value; if (!isFinite(v)) return;
+  if (d.aaw!=null){ AAS.w[m][+d.aaw] = Math.max(0, Math.min(100, v)); AAS.livre[m] = true; }
+  else AAS.ret[m][+d.aar] = v;
+  render();
+});
+document.addEventListener("change", e=>{
+  const t = e.target; if (!AA || (t.id!=="aaIni" && t.id!=="aaFim") || !t.value) return;
+  if (t.id==="aaIni") AAS.ini = t.value; else AAS.fim = t.value;
+  if (AAS.per!=="custom"){ const [a, b] = aaJanela(AA[AAS.mer]); if (t.id==="aaIni") AAS.fim = AA[AAS.mer].datas[b]; else AAS.ini = a>0 ? AA[AAS.mer].datas[a-1] : AA[AAS.mer].datas[0]; }
+  AAS.per = "custom"; render();
+});
+VIEWS.alocacao = vAlocacao;
 VIEWS.planejamento = vPlanejamento;
 
 /* =====================================================================
