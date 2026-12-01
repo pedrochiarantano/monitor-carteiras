@@ -344,6 +344,9 @@ details.simadv summary{cursor:pointer;font-size:12.5px;font-weight:700;margin-bo
   <div class="seg" id="segUni" role="group" aria-label="Mercado">
     <button data-uni="all">Consolidado</button><button data-uni="on">Onshore</button><button data-uni="off">Offshore</button>
   </div>
+  <div class="seg" id="segPerf" role="group" aria-label="Carteiras recomendadas" style="display:none">
+    <button data-pmod="on">Onshore</button><button data-pmod="off">Offshore</button>
+  </div>
 </header>
 <nav class="tabs" id="tabs" style="display:none" hidden></nav>
 <main id="view" style="display:none"></main>
@@ -986,6 +989,8 @@ function render(){
   document.querySelectorAll("#segUni button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.uni===S.uni));
   document.querySelectorAll("[data-secao]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.secao===S.secao));
   document.getElementById("segUni").style.display = fs ? "none" : "";
+  document.getElementById("segPerf").style.display = S.secao==="p" ? "" : "none";
+  document.querySelectorAll("#segPerf button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.pmod===P.mod));
   document.querySelectorAll("#tabs a.tc").forEach(a=>a.style.display = S.secao==="c" ? "" : "none");
   document.querySelectorAll("#tabs a.tf").forEach(a=>a.style.display = S.secao==="f" ? "" : "none");
   document.querySelectorAll("#tabs a.tp").forEach(a=>a.style.display = S.secao==="p" ? "" : "none");
@@ -1012,8 +1017,9 @@ function cabecalho(){
     sub.textContent = "Projeção de longevidade patrimonial";
     ft.innerHTML = "Etti Partners | Uso interno e confidencial. Simulação ilustrativa, com premissas informadas pelo usuário.";
   } else if (S.secao==="p"){
+    PF = PFS[P.mod] || null;
     sub.textContent = PF ? `Cotas até ${dtBR(PF.ref)} · atualizado em ${dtBR((PF.gerado_em||"").slice(0,10))} ${(PF.gerado_em||"").slice(11,16)}` : "";
-    ft.innerHTML = `Etti Partners | Uso interno e confidencial. Fonte: Comdinheiro (Histórico de Cotação das carteiras recomendadas e dos índices, número-índice desde ${PF?dtBR(PF.inicio):"30/12/2022"}).`;
+    ft.innerHTML = `Etti Partners | Uso interno e confidencial. Fonte: Comdinheiro (Histórico de Cotação das carteiras recomendadas ${P.mod==="off"?"offshore e dos ETFs de referência":"e dos índices"}, número-índice desde ${PF?dtBR(PF.inicio):"30/12/2022"}).`;
   } else if (S.secao==="f"){
     sub.textContent = FD ? `Cotas até ${dtBR(FD.ref)} · atualizado em ${dtBR((FD.gerado_em||"").slice(0,10))} ${(FD.gerado_em||"").slice(11,16)}` : "";
     ft.innerHTML = `Etti Partners | Uso interno e confidencial. Fontes: CVM, ANBIMA, B3, Banco Central e Yahoo Finance.${FD?` ${nf0.format(FD.linhas.length)} ativos monitorados; rentabilidades alinhadas à última data completa da CVM (${dtBR(FD.ref)}).`:""}`;
@@ -1738,19 +1744,30 @@ VIEWS.fundos = vFundos; VIEWS.fiis = vFiis; VIEWS.resumo = vResumoF; VIEWS.cadas
    Monitor de Performance (carteiras recomendadas por perfil de risco)
    ===================================================================== */
 const SEC_P = new Set(["performance","risco","mensal"]);
-let PF = null, pCarga = null, pErro = null;
-const P = {per:"inicio", comp:"ano", vol:"6m", todosIdx:false, mPerfil:"Conservador"};
+let PF = null, pErro = null;
+const PFS = {}, pCargas = {}, pErros = {};
+let modP0 = "on"; try { modP0 = localStorage.getItem("etti_perf_mod") === "off" ? "off" : "on"; } catch(e){}
+const P = {per:"inicio", comp:"ano", vol:"6m", todosIdx:false, mPerfil:"Conservador", mod:modP0};
+/* por mercado: índices do gráfico de dispersão, linhas de indicadores e rótulo */
+const CFG_P = {
+  on:  {rot:"onshore", disp:["CDI","Ibovespa","IMA-B","IMA-B 5","IDA-IPCA","IHFA","IFIX","JGP Idex CDI"], ind:["CDI","Ibovespa","IMA-B","IHFA"]},
+  off: {rot:"offshore", disp:["T-Bill","S&P 500","Government","Corporate","High Yield","EM Bond","Equity EAFE","Equity EM","Gold"], ind:["T-Bill","S&P 500","Government","Equity EAFE"]}
+};
+const BMP = () => PF.bench || "CDI", RIP = () => PF.ref_idx || "Ibovespa";
+const refP = n => n===BMP() ? {cor:"#8b918a", dash:"6 4"} : {cor:"#224725", dash:"2 3"};
 const COR_P = {"Conservador":"#13a678", "Moderado":"#3f73ad", "Arrojado":"#cf7d45"};
 const REF_P = {"CDI":{cor:"#8b918a", dash:"6 4"}, "Ibovespa":{cor:"#224725", dash:"2 3"}};
 const PERFIS_P = ["Conservador","Moderado","Arrojado"];
 
 function carregarPerf(){
-  if (pCarga) return pCarga;
-  pCarga = lerJSON("data/performance.enc").then(decifrar).then(x=>{ PF = x; PF._t = PF.datas.map(d=>new Date(d+"T12:00:00").getTime()); })
-    .catch(e=>{ pErro = /404/.test(e.message||"") ? "ainda não gerado" : e.message; }).then(()=>render());
-  return pCarga;
+  const m = P.mod;
+  if (pCargas[m]) return pCargas[m];
+  pCargas[m] = lerJSON(m==="off" ? "data/performance_off.enc" : "data/performance.enc").then(decifrar).then(x=>{ x._t = x.datas.map(d=>new Date(d+"T12:00:00").getTime()); PFS[m] = x; })
+    .catch(e=>{ pErros[m] = /404/.test(e.message||"") ? "ainda não gerado" : e.message; }).then(()=>render());
+  return pCargas[m];
 }
 function semPerf(){
+  PF = PFS[P.mod] || null; pErro = pErros[P.mod] || null;
   if (pErro) return `<div class="empty">A página de performances ${pErro==="ainda não gerado" ? "aparece aqui depois da próxima atualização automática." : `não carregou (${esc(pErro)}).`}</div>`;
   if (!PF) { carregarPerf(); return `<div class="empty">Carregando as performances…</div>`; }
   return null;
@@ -1833,14 +1850,15 @@ function vPerf(){
   const J = PF.janelas, jm = J.filter(j=>/^m\d/.test(j.k)), jp = J.filter(j=>!/^m\d/.test(j.k));
   const pf = {}; PF.perfis.forEach(p=>pf[p.perfil] = p);
   const idx = {}; PF.indices.forEach(x=>idx[x.nome] = x.ret);
-  let h = cabec("Performances", "Resultado", `Carteiras recomendadas onshore · desde ${dtBR(PF.inicio)} · cotas até ${dtBR(PF.ref)}`);
-  h += `<div class="tiles">${PERFIS_P.map(p=>{ const t = pf[p].total; return `<div class="tile"><div class="k" style="color:${COR_P[p]}">${p}</div><div class="v">${rt(t.ano)}</div><div class="s">no ano · CDI+ ${ppF(t.ano - idx.CDI.ano)}<br>${rt(t.inicio)} desde o início · CDI+ ${ppF(t.inicio - idx.CDI.inicio)}</div></div>`; }).join("")}
-    <div class="tile dest"><div class="k">CDI</div><div class="v">${rt(idx.CDI.ano)}</div><div class="s">no ano<br>${rt(idx.CDI.inicio)} desde o início</div></div></div>`;
+  const bn = BMP(), ri = RIP(), B = idx[bn], tat = PF.tem_tatico !== false;
+  let h = cabec("Performances", "Resultado", `Carteiras recomendadas ${CFG_P[P.mod].rot} · desde ${dtBR(PF.inicio)} · cotas até ${dtBR(PF.ref)}`);
+  h += `<div class="tiles">${PERFIS_P.map(p=>{ const t = pf[p].total; return `<div class="tile"><div class="k" style="color:${COR_P[p]}">${p}</div><div class="v">${rt(t.ano)}</div><div class="s">no ano · ${esc(bn)}+ ${ppF(t.ano - B.ano)}<br>${rt(t.inicio)} desde o início · ${esc(bn)}+ ${ppF(t.inicio - B.inicio)}</div></div>`; }).join("")}
+    <div class="tile dest"><div class="k">${esc(bn)}</div><div class="v">${rt(B.ano)}</div><div class="s">no ano<br>${rt(B.inicio)} desde o início</div></div></div>`;
   // gráfico desde o início
   const i0 = iniPeriodo(P.per), xs = PF._t.slice(i0);
   const ser = n => { const v = PF.series[n].slice(i0), b = v[0]; return v.map(x=>x!=null && b ? x/b-1 : null); };
-  const series = PERFIS_P.map(p=>({nome:p, cor:COR_P[p], ys:ser(p)})).concat(["CDI","Ibovespa"].map(n=>({nome:n, cor:REF_P[n].cor, dash:REF_P[n].dash, ys:ser(n)})));
-  h += `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>Retorno acumulado</h2><p class="sub">Contra CDI e Ibovespa</p></div><div class="flt" style="margin:0">${chipsP("per", [["inicio","Desde o início"],["r24","24 meses"],["r12","12 meses"],["ano","No ano"]])}</div></div>${grafLinhas("pAcum", xs, series, {h:320, aria:"Retorno acumulado das carteiras recomendadas"})}</div>`;
+  const series = PERFIS_P.map(p=>({nome:p, cor:COR_P[p], ys:ser(p)})).concat([bn, ri].map(n=>({nome:n, cor:refP(n).cor, dash:refP(n).dash, ys:ser(n)})));
+  h += `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>Retorno acumulado</h2><p class="sub">Contra ${esc(bn)} e ${esc(ri)}</p></div><div class="flt" style="margin:0">${chipsP("per", [["inicio","Desde o início"],["r24","24 meses"],["r12","12 meses"],["ano","No ano"]])}</div></div>${grafLinhas("pAcum", xs, series, {h:320, aria:"Retorno acumulado das carteiras recomendadas"})}</div>`;
   // tabela de resultado por perfil
   const cab = `<thead><tr><th>Carteira</th>${jp.map(j=>`<th class="r" data-tip="${dtBR(j.ini)} a ${dtBR(j.fim)}">${esc(j.rotulo)}</th>`).join("")}${jm.map((j,i)=>`<th class="r${i===0?" gs":""}" data-tip="${dtBR(j.ini)} a ${dtBR(j.fim)}">${esc(j.rotulo)}</th>`).join("")}</tr></thead>`;
   const lin = (nome, r, cls, fmt) => `<tr${cls?` class="${cls}"`:""}><td>${nome}</td>${jp.map(j=>`<td class="r">${(fmt||rt)(r[j.k])}</td>`).join("")}${jm.map((j,i)=>`<td class="r${i===0?" gs":""}">${(fmt||rt)(r[j.k])}</td>`).join("")}</tr>`;
@@ -1848,21 +1866,24 @@ function vPerf(){
   let t = `<div class="tw" style="max-height:none"><table class="ftab ptab">${cab}<tbody>`;
   t += `<tr class="gh"><td colspan="${nc}"><span class="ghl">Resumo</span></td></tr>`;
   PERFIS_P.forEach(p=>{ t += lin(`<span class="pt" style="background:${COR_P[p]}"></span><b>${p}</b>`, pf[p].total); });
-  t += lin("CDI", idx.CDI, "bm") + lin("Ibovespa", idx.Ibovespa, "bm");
+  (PF.resumo || [bn, ri]).forEach(n=>{ if (idx[n]) t += lin(esc(n), idx[n], "bm"); });
   PERFIS_P.forEach(p=>{
     const x = pf[p];
     t += `<tr class="gh"><td colspan="${nc}"><span class="ghl">${p} · composição do retorno</span></td></tr>`;
-    t += lin("CDI", x.cdi) + lin(`Estratégico <span class="muted small">alocação neutra − CDI</span>`, x.estrategico) + lin(`Tático <span class="muted small">alocação tática − estratégica</span>`, x.tatico) + lin(`Selection <span class="muted small">fundos escolhidos − alocação tática</span>`, x.selection);
-    t += lin(`<b>${p}</b>`, x.total, "tot") + lin("Ganho sobre o CDI", x.ganho_cdi, "bm", ppF);
+    t += lin(esc(bn), x.cdi) + lin(`Estratégico <span class="muted small">alocação neutra − ${esc(bn)}</span>`, x.estrategico);
+    t += tat ? lin(`Tático <span class="muted small">alocação tática − estratégica</span>`, x.tatico) + lin(`Selection <span class="muted small">fundos escolhidos − alocação tática</span>`, x.selection)
+             : lin(`Tático / Selection <span class="muted small">carteira − alocação estratégica</span>`, x.selection);
+    t += lin(`<b>${p}</b>`, x.total, "tot") + lin(`Ganho sobre o ${esc(bn)}`, x.ganho_cdi, "bm", ppF);
   });
-  h += `<div class="card mt"><h2>Resultado por perfil de risco</h2><p class="sub">CDI + Estratégico + Tático + Selection = carteira</p>${t}</tbody></table></div></div>`;
+  const em = Object.entries(PF.emendas||{});
+  h += `<div class="card mt"><h2>Resultado por perfil de risco</h2><p class="sub">${esc(bn)} + Estratégico + ${tat?"Tático + Selection":"Tático/Selection"} = carteira</p>${t}</tbody></table></div>${em.length?`<p class="fonte">Nos trechos sem cota própria na Comdinheiro, usa-se a variação da carteira estratégica do perfil (Tático/Selection zero): ${em.map(([p,ts])=>`${p} ${(Array.isArray(ts)?ts:[[null,ts]]).map(([i,f])=>i===PF.inicio||!i?`até ${dtBR(f)}`:`de ${dtBR(i)} a ${dtBR(f)}`).join(" e ")}`).join("; ")}.</p>`:""}</div>`;
   // composição (cascata)
   h += `<div class="card mt"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>Composição do retorno</h2></div><div class="flt" style="margin:0">${chipsP("comp", jp.concat(jm.slice(0,1)).map(j=>[j.k, j.rotulo]))}</div></div>
     <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${PERFIS_P.map(p=>cascata(pf[p], P.comp, p)).join("")}</div></div>`;
   // índices
   let ti = `<div class="tw" style="max-height:none"><table class="ftab ptab">${cab.replace("Carteira","Índice")}<tbody>`;
-  PF.indices.forEach(x=>{ ti += lin(esc(x.nome), x.ret); });
-  h += `<div class="card mt"><h2>Índices</h2>${ti}</tbody></table></div></div>`;
+  PF.indices.forEach(x=>{ ti += lin(esc(x.nome), x.ret, x.composto?"bm":""); });
+  h += `<div class="card mt"><h2>${P.mod==="off"?"ETFs de referência":"Índices"}</h2>${ti}</tbody></table></div>${P.mod==="off"?`<p class="fonte">T-Bill: BIL · Government: IEF · Government Infl: TIP · Corporate: LQD · High Yield: SHYG · EM Bond: EMB · S&amp;P 500: SPY · Equity EAFE: EFA · Equity EM: EMXC · Reits: VNQ · HF &amp; PE: PSP · Gold: GLD; com proventos reinvestidos. 40/60: média ponderada dos retornos de cada janela.</p>`:""}</div>`;
   return h;
 }
 /* tabela de retornos mensais: carteira, benchmark e benchmark+ (diferença para o benchmark) */
@@ -1887,7 +1908,9 @@ function tabelaMensal(o){
 }
 function pctCdi(r, c){ if (r==null || !c) return "–"; const v = r/c*100; return (v<0?"−":"") + nf0.format(Math.abs(v)) + "%"; }
 function cascata(x, k, p){
-  const passos = [["CDI", x.cdi[k]], ["Estratégico", x.estrategico[k]], ["Tático", x.tatico[k]], ["Selection", x.selection[k]]];
+  const bn = BMP();
+  const passos = x.tatico ? [[bn, x.cdi[k]], ["Estratégico", x.estrategico[k]], ["Tático", x.tatico[k]], ["Selection", x.selection[k]]]
+                          : [[bn, x.cdi[k]], ["Estratégico", x.estrategico[k]], ["Tát./Selection", x.selection[k]]];
   const tot = x.total[k];
   if (passos.some(s=>s[1]==null) || tot==null) return `<div><h3 class="ch">${p}</h3><div class="empty small">Sem dados na janela.</div></div>`;
   let acc = 0; const barras = passos.map(([n,v])=>{ const a = acc; acc += v; return {n, v, a, b:acc}; });
@@ -1898,7 +1921,7 @@ function cascata(x, k, p){
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Composição do retorno ${esc(p)}"><line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#b9bdb6"/>`;
   barras.forEach((b,i)=>{
     const x = L + i*bw + bw*0.18, w = bw*0.64, y1 = Y(Math.max(b.a,b.b)), y2 = Y(Math.min(b.a,b.b)), hh = Math.max(1.5, y2-y1);
-    const cor = b.tot ? COR_P[p] : b.n==="CDI" ? "#8b918a" : b.v>=0 ? "#13a678" : "#f0a77a";
+    const cor = b.tot ? COR_P[p] : b.n===bn ? "#8b918a" : b.v>=0 ? "#13a678" : "#f0a77a";
     const dica = (b.n + ": " + (b.tot ? rt(b.v) : ppF(b.v))).replace(/<[^>]+>/g,"");
     s += `<rect x="${x}" y="${y1}" width="${w}" height="${hh}" rx="3" fill="${cor}" data-tip="${esc(dica)}"/>`;
     if (i < barras.length-1) s += `<line x1="${x+w}" x2="${x+bw}" y1="${Y(b.b)}" y2="${Y(b.b)}" stroke="#b9bdb6" stroke-dasharray="2 2"/>`;
@@ -1916,19 +1939,19 @@ function vRiscoP(){
   const rk = {}; PF.risco.forEach(x=>rk[x.nome] = x);
   let h = cabec("Performances", "Risco e volatilidade", `Desde ${dtBR(PF.inicio)} · cotas até ${dtBR(PF.ref)} · volatilidade anualizada`);
   // retorno x vol
-  const base = ["CDI","Ibovespa","IMA-B","IMA-B 5","IDA-IPCA","IHFA","IFIX","JGP Idex CDI"];
+  const base = CFG_P[P.mod].disp, bn = BMP(), ri = RIP();
   const pts = PERFIS_P.map(n=>rk[n]).concat((P.todosIdx ? PF.risco.filter(x=>!PERFIS_P.includes(x.nome)) : base.map(n=>rk[n])).filter(Boolean));
   h += `<div class="grid g3"><div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>Retorno x volatilidade</h2><p class="sub">Desde o início, anualizados</p></div><div class="flt" style="margin:0"><button class="chipbtn" data-ptodos="1" aria-pressed="${P.todosIdx}">Todos os índices</button></div></div>${dispersao(pts)}</div>`;
   // indicadores
   const lin = x => `<tr${PERFIS_P.includes(x.nome)?"":` class="bm"`}><td>${PERFIS_P.includes(x.nome)?`<span class="pt" style="background:${COR_P[x.nome]}"></span><b>${x.nome}</b>`:esc(x.nome)}</td><td class="r">${rt(x.ret_anual)}</td><td class="r">${rt(x.vol,1)}</td><td class="r">${x.sharpe!=null?num2(x.sharpe):dashF}</td><td class="r">${rt(x.max_dd,1)}</td><td class="r">${x.meses_acima_cdi!=null?pct(x.meses_acima_cdi,0):dashF}</td></tr>`;
-  h += `<div class="card"><h2>Indicadores</h2><p class="sub">Sharpe sobre o CDI</p><div class="tw" style="max-height:none"><table class="ftab ptab ind"><thead><tr><th></th><th class="r">Retorno a.a.</th><th class="r">Vol a.a.</th><th class="r">Sharpe</th><th class="r" data-tip="Maior queda de um pico ao vale seguinte">Queda máx.</th><th class="r" data-tip="Parcela dos meses com retorno acima do CDI">Meses &gt; CDI</th></tr></thead><tbody>${PERFIS_P.map(n=>lin(rk[n])).join("")}${["CDI","Ibovespa","IMA-B","IHFA"].map(n=>rk[n]?lin(rk[n]):"").join("")}</tbody></table></div>
+  h += `<div class="card"><h2>Indicadores</h2><p class="sub">Sharpe sobre o ${esc(bn)}</p><div class="tw" style="max-height:none"><table class="ftab ptab ind"><thead><tr><th></th><th class="r">Retorno a.a.</th><th class="r">Vol a.a.</th><th class="r">Sharpe</th><th class="r" data-tip="Maior queda de um pico ao vale seguinte">Queda máx.</th><th class="r" data-tip="Parcela dos meses com retorno acima do ${esc(bn)}">Meses +</th></tr></thead><tbody>${PERFIS_P.map(n=>lin(rk[n])).join("")}${CFG_P[P.mod].ind.map(n=>rk[n]?lin(rk[n]):"").join("")}</tbody></table></div>
     <div class="mini" style="grid-template-columns:repeat(3,1fr)">${PERFIS_P.map(n=>`<div><span style="color:${COR_P[n]}">${n}</span><b style="font-size:13px">Melhor ${mesRot(rk[n].melhor_mes)} ${rt(rk[n].melhor_mes_v)}</b><b style="font-size:13px;font-weight:600">Pior ${mesRot(rk[n].pior_mes)} ${rt(rk[n].pior_mes_v)}</b></div>`).join("")}</div></div></div>`;
   // vol móvel 6m e 12m
   const vm = (k) => { const i = PF.datas.findIndex((d,j)=>PERFIS_P.some(p=>PF.vol_movel[p][k][j]!=null)); return grafLinhas("pVol"+k, PF._t.slice(i), PERFIS_P.map(p=>({nome:p, cor:COR_P[p], ys:PF.vol_movel[p][k].slice(i)})), {h:300, W:600, zero:true, yfmt:v=>nf0.format(v*100)+"%", tipfmt:v=>rt(v), aria:"Volatilidade móvel "+k}); };
   h += `<div class="grid g2 mt"><div class="card"><h2>Volatilidade móvel 6M</h2><p class="sub">126 dias úteis</p>${vm("6m")}</div><div class="card"><h2>Volatilidade móvel 12M</h2><p class="sub">252 dias úteis</p>${vm("12m")}</div></div>`;
   // drawdown
   const dd = n => { let pk = -Infinity; return PF.series[n].map(v=>{ if (v==null) return null; pk = Math.max(pk, v); return v/pk-1; }); };
-  h += `<div class="card mt"><h2>Drawdown</h2><p class="sub">Queda em relação ao último pico</p>${grafLinhas("pDD", PF._t, PERFIS_P.map(p=>({nome:p, cor:COR_P[p], ys:dd(p)})).concat([{nome:"Ibovespa", cor:REF_P.Ibovespa.cor, dash:REF_P.Ibovespa.dash, ys:dd("Ibovespa")}]), {h:240, yfmt:v=>nf0.format(v*100)+"%", tipfmt:v=>rt(v,1), aria:"Drawdown"})}</div>`;
+  h += `<div class="card mt"><h2>Drawdown</h2><p class="sub">Queda em relação ao último pico</p>${grafLinhas("pDD", PF._t, PERFIS_P.map(p=>({nome:p, cor:COR_P[p], ys:dd(p)})).concat([{nome:ri, cor:refP(ri).cor, dash:refP(ri).dash, ys:dd(ri)}]), {h:240, yfmt:v=>nf0.format(v*100)+"%", tipfmt:v=>rt(v,1), aria:"Drawdown"})}</div>`;
   return h;
 }
 function mesRot(k){ if (!k) return "–"; const [y,m] = k.split("-"); return ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+m-1] + "/" + y.slice(2); }
@@ -1962,26 +1985,27 @@ function dispersao(pts){
 /* ---------- aba Retornos mensais ---------- */
 function vMensal(){
   const sp = semPerf(); if (sp) return sp;
-  const p = P.mPerfil, M = PF.mensal[p], C = PF.mensal.CDI;
+  const bn = BMP(), p = P.mPerfil, M = PF.mensal[p], C = PF.mensal[bn];
   let h = cabec("Performances", "Retornos mensais", `Cotas até ${dtBR(PF.ref)} · mês corrente parcial`);
   h += `<div class="flt">${PERFIS_P.map(x=>`<button class="chipbtn" data-pset="mPerfil" data-pv="${x}" aria-pressed="${p===x}">${x}</button>`).join("")}</div>`;
-  const t = tabelaMensal({nome:p, cor:COR_P[p], meses:M.meses, anos:M.anos, cdiMeses:C.meses, cdiAnos:C.anos});
-  h += `<div class="card">${t}<p class="fonte">CDI+: carteira menos CDI. Fonte: Comdinheiro.</p></div>`;
-  // excesso mensal sobre o CDI, em barras
+  const t = tabelaMensal({nome:p, cor:COR_P[p], bench:bn, meses:M.meses, anos:M.anos, cdiMeses:C.meses, cdiAnos:C.anos});
+  h += `<div class="card">${t}<p class="fonte">${esc(bn)}+: carteira menos ${esc(bn)}. Fonte: Comdinheiro.</p></div>`;
+  // excesso mensal sobre o benchmark, em barras
   const ks = Object.keys(M.meses).sort();
   const ex = ks.map(k=>({k, v: C.meses[k]!=null ? M.meses[k]-C.meses[k] : null})).filter(x=>x.v!=null);
   const W = 1000, H = 220, L = 46, R = 10, T = 12, B = 26, mx = Math.max(...ex.map(x=>Math.abs(x.v)))*1.1 || 0.01;
   const Y = v => T + (H-T-B)*(1-(v+mx)/(2*mx)), bw = (W-L-R)/ex.length;
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Retorno mensal acima do CDI">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Retorno mensal acima do ${esc(bn)}">`;
   const pz = mx*100 > 2 ? 0.01 : 0.005; for (let v = -Math.floor(mx/pz)*pz; v <= mx + 1e-12; v += pz){ const z = Math.abs(v) < 1e-9; s += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${z?"#b9bdb6":"#ebede7"}"/><text x="${L-6}" y="${Y(v)+4}" font-size="10.5" text-anchor="end" fill="#5f645f">${z?"0%":(v<0?"−":"+")+nf1.format(Math.abs(v*100))+"%"}</text>`; }
-  ex.forEach((x,i)=>{ const y1 = Y(Math.max(0,x.v)), y2 = Y(Math.min(0,x.v)); s += `<rect x="${L+i*bw+1}" y="${y1}" width="${Math.max(1,bw-2)}" height="${Math.max(1,y2-y1)}" rx="2" fill="${x.v>=0?"#13a678":"#f0a77a"}" data-tip="${mesRot(x.k)}: ${ppF(x.v).replace(/<[^>]+>/g,"")} sobre o CDI"/>`; if (x.k.endsWith("-01")) s += `<text x="${L+i*bw}" y="${H-8}" font-size="11" fill="#5f645f">${x.k.slice(0,4)}</text>`; });
-  h += `<div class="card mt"><h2>CDI+ mensal · ${p}</h2><p class="sub">${ex.filter(x=>x.v>0).length} de ${ex.length} meses acima do CDI</p>${s}</svg></div>`;
+  ex.forEach((x,i)=>{ const y1 = Y(Math.max(0,x.v)), y2 = Y(Math.min(0,x.v)); s += `<rect x="${L+i*bw+1}" y="${y1}" width="${Math.max(1,bw-2)}" height="${Math.max(1,y2-y1)}" rx="2" fill="${x.v>=0?"#13a678":"#f0a77a"}" data-tip="${mesRot(x.k)}: ${ppF(x.v).replace(/<[^>]+>/g,"")} sobre o ${esc(bn)}"/>`; if (x.k.endsWith("-01")) s += `<text x="${L+i*bw}" y="${H-8}" font-size="11" fill="#5f645f">${x.k.slice(0,4)}</text>`; });
+  h += `<div class="card mt"><h2>${esc(bn)}+ mensal · ${p}</h2><p class="sub">${ex.filter(x=>x.v>0).length} de ${ex.length} meses acima do ${esc(bn)}</p>${s}</svg></div>`;
   return h;
 }
 
 document.addEventListener("click", e=>{
   const t = e.target.closest("button"); if (!t) return; const d = t.dataset;
   if (d.pset){ P[d.pset] = d.pv; render(); return; }
+  if (d.pmod){ if (P.mod !== d.pmod){ P.mod = d.pmod; try { localStorage.setItem("etti_perf_mod", P.mod); } catch(e){} PF = PFS[P.mod] || null; render(); } return; }
   if (d.ptodos){ P.todosIdx = !P.todosIdx; render(); return; }
   if (d.pagr){ S.pAgr = S.pAgr === false; render(); return; }
 });

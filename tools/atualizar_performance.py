@@ -5,8 +5,9 @@ Consulta o Histórico de Cotação na Comdinheiro (desde 30/12/2022), recalcula 
 <pasta>/performance.enc (cifrado). Não guarda histórico próprio: a Comdinheiro devolve a série
 inteira a cada consulta.
 
-Uso: python tools/atualizar_performance.py _base [--se-necessario]
-Variáveis de ambiente: COMDINHEIRO_PERF_USER e COMDINHEIRO_PERF_PASS (login dono das carteiras
+Uso: python tools/atualizar_performance.py _base [--off] [--se-necessario]
+  --off  carteiras recomendadas offshore (benchmark T-Bill) → <pasta>/performance_off.enc
+Variáveis de ambiente: (offshore: COMDINHEIRO_OFF_USER e COMDINHEIRO_OFF_PASS, se houver) COMDINHEIRO_PERF_USER e COMDINHEIRO_PERF_PASS (login dono das carteiras
 recomendadas na Comdinheiro; se ausentes, usa COMDINHEIRO_USER e COMDINHEIRO_PASS), DATA_KEY.
   --se-necessario  não consulta se o arquivo já tem a cota da data de referência.
 
@@ -35,7 +36,8 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     pasta = args[0] if args else "_base"
     os.makedirs(pasta, exist_ok=True)
-    arq = os.path.join(pasta, "performance.enc")
+    modelo = "off" if "--off" in sys.argv else "on"
+    arq = os.path.join(pasta, "performance_off.enc" if modelo == "off" else "performance.enc")
     key = cripto.chave()
     agora = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3)
     alvo = agora.date()
@@ -44,18 +46,20 @@ def main():
     if "--se-necessario" in sys.argv and os.path.exists(arq):
         ant = cripto.ler(arq, key, {})
         if (ant.get("ref") or "") >= alvo.isoformat():
-            print("Performance já tem a cota de %s; nada a fazer." % ant["ref"])
+            print("Performance %s já tem a cota de %s; nada a fazer." % (modelo, ant["ref"]))
             return
-    usuario = os.environ.get("COMDINHEIRO_PERF_USER") or os.environ["COMDINHEIRO_USER"]
-    senha = os.environ.get("COMDINHEIRO_PERF_PASS") or os.environ["COMDINHEIRO_PASS"]
-    j = P.consultar(usuario, senha)
+    pre = ["COMDINHEIRO_OFF"] if modelo == "off" else []
+    pre += ["COMDINHEIRO_PERF", "COMDINHEIRO"]
+    usuario = next(os.environ[p + "_USER"] for p in pre if os.environ.get(p + "_USER"))
+    senha = next(os.environ[p + "_PASS"] for p in pre if os.environ.get(p + "_USER"))
+    j = P.consultar(usuario, senha, modelo=modelo)
     info = j.get("tables", {}).get("tab0", {})
     antigas = info.get("lin1", {})
     if antigas and not (antigas.get("col1") or "").strip():
-        raise SystemExit("A conta da Comdinheiro usada não enxerga as carteiras recomendadas (CarteiraConsOn etc.). "
+        raise SystemExit("A conta da Comdinheiro usada não enxerga as carteiras recomendadas (%s etc.). " % P.MODELOS[modelo]["ativos"][0][0] +
                          "Cadastre no GitHub os segredos COMDINHEIRO_PERF_USER e COMDINHEIRO_PERF_PASS com o login dono "
                          "dessas carteiras. Arquivo anterior mantido.")
-    datas, cols = P.ler_series(j)
+    datas, cols = P.ler_series(j, modelo)
     if len(datas) < 500:
         # diagnóstico sem dados sensíveis: tamanho da resposta e cobertura de cada série
         tabs = j.get("tables", {})
@@ -70,12 +74,12 @@ def main():
                 for x in ls: print("   ", {kk: x[kk] for kk in list(x)[:6]})
         print("meta:", {k: v for k, v in (j.get("meta") or {}).items() if k not in ("username", "password")})
         raise SystemExit("Série curta demais (%d datas); arquivo anterior mantido." % len(datas))
-    res = P.calcular(datas, cols, alvo)
+    res = P.calcular(datas, cols, alvo, modelo)
     res["gerado_em"] = agora.strftime("%Y-%m-%dT%H:%M")
     res["ultima_cota_comdinheiro"] = datas[-1].isoformat()
     res["fonte"] = "Comdinheiro · Histórico de Cotação (número-índice)"
     cripto.gravar(arq, limpo(res), key)
-    print("Performance: %d datas, de %s a %s" % (len(res["datas"]), res["datas"][0], res["ref"]))
+    print("Performance %s: %d datas, de %s a %s" % (modelo, len(res["datas"]), res["datas"][0], res["ref"]))
     for p in res["perfis"]:
         t = p["total"]
         print("  %-12s mês %+.2f%%  ano %+.2f%%  início %+.2f%%" % (p["perfil"], 100 * (t["mes"] or 0), 100 * (t["ano"] or 0), 100 * (t["inicio"] or 0)))

@@ -66,6 +66,18 @@ jobs:
           COMDINHEIRO_PERF_PASS: ${{ secrets.COMDINHEIRO_PERF_PASS }}
           DATA_KEY: ${{ secrets.DATA_KEY }}
         run: python tools/atualizar_performance.py _base ${{ github.event_name == 'schedule' && '--se-necessario' || '' }}
+      - name: Monitor de Performance offshore (carteiras recomendadas Off, Comdinheiro)
+        if: (github.event_name == 'schedule' && github.event.schedule != '41 11 16 * *') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["performance","diario","tudo"]'), inputs.tarefa))
+        continue-on-error: true
+        env:
+          COMDINHEIRO_USER: ${{ secrets.COMDINHEIRO_USER }}
+          COMDINHEIRO_PASS: ${{ secrets.COMDINHEIRO_PASS }}
+          COMDINHEIRO_PERF_USER: ${{ secrets.COMDINHEIRO_PERF_USER }}
+          COMDINHEIRO_PERF_PASS: ${{ secrets.COMDINHEIRO_PERF_PASS }}
+          COMDINHEIRO_OFF_USER: ${{ secrets.COMDINHEIRO_OFF_USER }}
+          COMDINHEIRO_OFF_PASS: ${{ secrets.COMDINHEIRO_OFF_PASS }}
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+        run: python tools/atualizar_performance.py _base --off ${{ github.event_name == 'schedule' && '--se-necessario' || '' }}
       - name: Rentabilidade das carteiras dos clientes (cotas na Comdinheiro)
         if: (github.event_name == 'schedule' && github.event.schedule != '41 11 16 * *') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["cotas","diario","tudo"]'), inputs.tarefa))
         continue-on-error: true
@@ -131,7 +143,7 @@ jobs:
           cp index.html _site/
           cp -r data _site/
           cp _base/fundos.enc _base/fundos_series.enc _site/data/
-          for f in performance.enc cotas.enc; do if [ -f _base/$f ]; then cp _base/$f _site/data/; fi; done
+          for f in performance.enc performance_off.enc cotas.enc; do if [ -f _base/$f ]; then cp _base/$f _site/data/; fi; done
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
