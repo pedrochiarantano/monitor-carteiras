@@ -16,7 +16,7 @@
   --verde-etti:#224725; --verde-vivo:#00bf85; --creme:#fff8ed; --creme-2:#fff2e6; --pessego:#f8cbad;
   --verde-claro:#b6d7a8; --branco:#ffffff; --cinza:#7f7f7f;
   --surface:var(--creme); --card:var(--branco); --ink:var(--verde-etti); --ink-corpo:#5f645f;
-  --borda:var(--verde-claro); --borda-campo:#6f9867; --radius:6.5px; --pad:20px; --gutter:18px;
+  --borda:var(--verde-claro); --borda-campo:#6f9867; --radius:6.5px; --pad:24px; --gutter:16px;
   --font:"Raleway","Liberation Sans",Arial,sans-serif;
 }
 *{box-sizing:border-box}
@@ -27,7 +27,7 @@ button,input,select{font-family:inherit;font-size:inherit;color:inherit;font-var
 :focus-visible{outline:2px solid var(--verde-etti);outline-offset:2px}
 
 /* ---------- topo ---------- */
-.top{background:var(--verde-etti);color:var(--creme);display:flex;align-items:center;gap:22px;padding:14px 28px 13px;flex-wrap:wrap}
+.top{background:var(--verde-etti);color:var(--creme);display:flex;align-items:center;gap:24px;padding:16px 28px;flex-wrap:wrap}
 .top img{height:30px;display:block}
 .top .tit{padding-left:0}
 .top .tit b{display:block;font-size:24px;font-weight:700;letter-spacing:-.2px;line-height:1.15}
@@ -48,6 +48,18 @@ body.sd-min .tabs:not(:empty){display:flex}
 .tabs .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9999px;background:var(--pessego);color:var(--verde-etti);font-size:11px;font-weight:700;text-align:center}
 
 main{max-width:1360px;margin:0 auto;padding:24px 28px 40px}
+/* celular: espaçamentos menores e topo compacto (título e data numa linha, seletor de mercado logo abaixo) */
+@media (max-width:640px){
+  :root{--pad:16px}
+  main{padding:16px 16px 32px}
+  .top{padding:12px 16px;gap:8px}
+  .top .tit{flex:1 1 100%;min-width:0}
+  .top .tit b{font-size:20px}
+  .top .tit span{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top .sp{display:none}
+  .seg{width:100%}.seg button{flex:1;padding:6px 8px}
+  .phead{margin-bottom:16px}
+}
 .eyebrow{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);opacity:.8}
 .eyebrow::after{content:"";display:block;width:28px;height:2px;background:var(--verde-vivo);margin-top:6px}
 h1{font-size:24px;font-weight:700;margin:8px 0 4px;letter-spacing:-.2px}
@@ -62,7 +74,7 @@ h2{font-size:16px;font-weight:700;margin:0 0 4px}
 @media (max-width:1000px){.g2,.g3,.g3c{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--borda);border-radius:var(--radius);padding:var(--pad);min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:var(--gutter);margin-bottom:var(--gutter)}
-.tile{background:var(--card);border:1px solid var(--borda);border-radius:var(--radius);padding:16px 18px}
+.tile{background:var(--card);border:1px solid var(--borda);border-radius:var(--radius);padding:16px 20px}
 .tile.dest{background:var(--verde-etti);border-color:var(--verde-etti);color:var(--creme)}
 .tile .k{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
 .tile .v{font-size:28px;font-weight:700;margin:6px 0 2px;letter-spacing:-.3px}
@@ -287,8 +299,8 @@ body.sd-min .sd-sub,body.sd-min .sd-nav button .car{display:none !important}
 @media (max-width:900px){.sd-sub,.sd-nav button .car{display:none !important}}
 
 /* ---------- cabeçalho de página padrão ---------- */
-.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:18px}
-.phead h1{margin:6px 0 2px}
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:24px}
+.phead h1{margin:0 0 4px}
 .phead .lede{margin:0;font-size:13px}
 .phead-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card h2{margin-bottom:4px}
@@ -598,7 +610,7 @@ function hbars(items, fmt){
 function colunas(items, fmtCap, fmtTip, o){
   o = o||{}; const mx = Math.max(...items.map(i=>i.v), 1e-9);
   const top = o.capTop ? new Set(items.slice().sort((a,b)=>b.v-a.v).slice(0,o.capTop).filter(i=>i.v>0)) : null;
-  return `<div class="cols">` + items.map(i=>`<div class="c" data-tip="${esc(i.label)}\n${esc(fmtTip(i.v,i))}"><em>${i.v>0&&(!top||top.has(i))?esc(fmtCap(i.v,i)):""}</em><i style="height:${i.v>0?Math.max(2,i.v/mx*150):0}px"></i></div>`).join("")
+  return `<div class="cols" role="img" aria-label="${esc(items.map(i=>i.label+": "+fmtTip(i.v,i)).join("; "))}">` + items.map(i=>`<div class="c" data-tip="${esc(i.label)}\n${esc(fmtTip(i.v,i))}"><em>${i.v>0&&(!top||top.has(i))?esc(fmtCap(i.v,i)):""}</em><i style="height:${i.v>0?Math.max(2,i.v/mx*150):0}px"></i></div>`).join("")
     + `</div><div class="colx${o.xEvery?" esp":""}">` + items.map((i,n)=>`<span title="${esc(i.label)}">${!o.xEvery||n%o.xEvery===0?esc(i.label):""}</span>`).join("") + `</div>`;
 }
 function linha(pts, ccy){
@@ -608,7 +620,7 @@ function linha(pts, ccy){
   let mn = Math.min(...ys), mx = Math.max(...ys); const pad=(mx-mn)*0.15||mx*0.02; mn-=pad; mx+=pad;
   const X = i => L + (W-L-R)*(pts.length===1?0.5:i/(pts.length-1)), Y = v => T + (H-T-B)*(1-(v-mn)/(mx-mn));
   const ticks = [0,0.5,1].map(t=>mn+(mx-mn)*t);
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Evolução do patrimônio">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc("Evolução do patrimônio: " + pts.map(p=>dtBR(p.d)+" "+moeda(p.v,ccy)).join("; "))}">`;
   ticks.forEach(t=>{ s += `<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e8ebe4" stroke-width="1"/><text x="${L-8}" y="${Y(t)+4}" font-size="11" text-anchor="end" fill="#5f645f">${esc(compacto(t,ccy).replace(/^R\$ |^US\$ /,""))}</text>`; });
   s += `<polyline fill="none" stroke="#224725" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map((p,i)=>X(i)+","+Y(p.v)).join(" ")}"/>`;
   pts.forEach((p,i)=>{ s += `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${i===pts.length-1?5:3.5}" fill="#224725" stroke="#fff" stroke-width="2" data-tip="${dtBR(p.d)}\n${esc(moeda(p.v,ccy))}"/>`;
@@ -620,7 +632,7 @@ function linha(pts, ccy){
 /* =====================================================================
    Views
    ===================================================================== */
-function cabec(eb, tit, lede, direita){ return `<div class="phead"><div><div class="eyebrow">${esc(eb)}</div><h1>${esc(tit)}</h1>${lede?`<p class="lede">${lede}</p>`:""}</div>${direita?`<div class="phead-r">${direita}</div>`:""}</div>`; }
+function cabec(eb, tit, lede, direita){ return `<div class="phead"><div><h1>${esc(tit)}</h1>${lede?`<p class="lede">${lede}</p>`:""}</div>${direita?`<div class="phead-r">${direita}</div>`:""}</div>`; }
 function totalVis(ps){ return ps.reduce((s,p)=>s+(S.uni==="off"?p.aum:p.aumBRL),0); }
 function ccyVis(){ return S.uni==="off" ? "USD" : "BRL"; }
 function valorVis(p){ return S.uni==="off" ? p.aum : p.aumBRL; }
@@ -1807,7 +1819,11 @@ function grafLinhas(id, xs, series, o){
   const X = t => L + (W-L-R)*(t-x0)/((x1-x0)||1), Y = v => T + (H-T-B)*(1-(v-mn)/(mx-mn));
   const passo = (()=>{ const r = (mx-mn)/5, p = Math.pow(10, Math.floor(Math.log10(r))); const m = r/p; return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p; })();
   if (!o.yfmt){ const dc = passo*100 >= 1 - 1e-9 ? 0 : passo*100 >= 0.1 - 1e-9 ? 1 : 2; const f = new Intl.NumberFormat("pt-BR",{minimumFractionDigits:dc, maximumFractionDigits:dc}); o.yfmt = v=>(v<0?"−":"")+f.format(Math.abs(v*100))+"%"; }
-  let s = `<svg data-gc="${id}" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.aria||"Gráfico de linhas")}">`;
+  const resumo = series.map(se=>{ const v = se.ys.map((y,i)=>[y,i]).filter(([y])=>y!=null && isFinite(y)); if (!v.length) return "";
+    const f = y=>String(o.tipfmt(y)).replace(/<[^>]+>/g,""), dx = i=>o.xfmt ? o.xfmt(xs[i]) : new Date(xs[i]).toLocaleDateString("pt-BR");
+    const mi = v.reduce((a,b)=>b[0]<a[0]?b:a), ma = v.reduce((a,b)=>b[0]>a[0]?b:a), u = v[v.length-1];
+    return `${se.nome}: ${f(u[0])} em ${dx(u[1])}; mínimo ${f(mi[0])} em ${dx(mi[1])}; máximo ${f(ma[0])} em ${dx(ma[1])}`; }).filter(Boolean).join(". ");
+  let s = `<svg data-gc="${id}" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc((o.aria||"Gráfico de linhas") + ". " + resumo)}">`;
   for (let v = Math.ceil(mn/passo)*passo; v <= mx; v += passo){
     const z = Math.abs(v) < passo/1e6;
     s += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${z?"#b9bdb6":"#ebede7"}"${z?' stroke-width="1.2"':""}/><text x="${L-8}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="#5f645f">${o.yfmt(z?0:v)}</text>`;
@@ -1940,7 +1956,7 @@ function cascata(x, k, p){
   const vals = barras.flatMap(b=>[b.a,b.b]).concat([0]); let mn = Math.min(...vals), mx = Math.max(...vals); const pad = (mx-mn)*0.12 || 0.001; mn -= pad; mx += pad;
   const W = 330, H = 230, T = 18, B = 34, L = 6, R = 6, bw = (W-L-R)/barras.length;
   const Y = v => T + (H-T-B)*(1-(v-mn)/(mx-mn));
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Composição do retorno ${esc(p)}"><line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#b9bdb6"/>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc("Composição do retorno " + p + ": " + barras.map(b=>b.n+" "+rt(b.v)).join("; "))}"><line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#b9bdb6"/>`;
   barras.forEach((b,i)=>{
     const x = L + i*bw + bw*0.18, w = bw*0.64, y1 = Y(Math.max(b.a,b.b)), y2 = Y(Math.min(b.a,b.b)), hh = Math.max(1.5, y2-y1);
     const cor = b.tot ? COR_P[p] : b.n===bn ? "#8b918a" : b.v>=0 ? "#13a678" : "#f0a77a";
@@ -1984,7 +2000,7 @@ function dispersao(pts){
   const py = (ymx-ymn)*0.12; ymn -= ymn<0?py:0; ymx += py;
   const X = v => L + (W-L-R)*v/xmx, Y = v => T + (H-T-B)*(1-(v-ymn)/(ymx-ymn));
   const tick = (a,b)=>{ const r=(b-a)/5, p=Math.pow(10,Math.floor(Math.log10(r))), m=r/p; return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p; };
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Retorno anualizado contra volatilidade">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc("Retorno anualizado contra volatilidade: " + pts.map(x=>x.nome+" retorno "+rt(x.ret_anual)+", volatilidade "+rt(x.vol)).join("; "))}">`;
   const ty = tick(ymn,ymx); for (let v = Math.ceil(ymn/ty)*ty; v <= ymx; v += ty) s += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${Math.abs(v)<1e-9?"#b9bdb6":"#ebede7"}"/><text x="${L-8}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="#5f645f">${nf0.format(v*100)}%</text>`;
   const tx = tick(0,xmx); for (let v = 0; v <= xmx; v += tx) s += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="#f2f3ee"/><text x="${X(v)}" y="${H-B+16}" font-size="11" text-anchor="middle" fill="#5f645f">${nf0.format(v*100)}%</text>`;
   s += `<text x="${(L+W-R)/2}" y="${H-6}" font-size="11.5" text-anchor="middle" fill="#5f645f">Volatilidade anualizada</text><text x="14" y="${(T+H-B)/2}" font-size="11.5" text-anchor="middle" fill="#5f645f" transform="rotate(-90 14 ${(T+H-B)/2})">Retorno anualizado</text>`;
@@ -2017,7 +2033,7 @@ function vMensal(){
   const ex = ks.map(k=>({k, v: C.meses[k]!=null ? M.meses[k]-C.meses[k] : null})).filter(x=>x.v!=null);
   const W = 1000, H = 220, L = 46, R = 10, T = 12, B = 26, mx = Math.max(...ex.map(x=>Math.abs(x.v)))*1.1 || 0.01;
   const Y = v => T + (H-T-B)*(1-(v+mx)/(2*mx)), bw = (W-L-R)/ex.length;
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Retorno mensal acima do ${esc(bn)}">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc("Retorno mensal acima do " + bn + ": " + (ex.length ? ex.filter(x=>x.v>0).length + " de " + ex.length + " meses positivos; pior " + mesRot(ex.reduce((a,b)=>b.v<a.v?b:a).k) + " " + rt(ex.reduce((a,b)=>b.v<a.v?b:a).v) + "; melhor " + mesRot(ex.reduce((a,b)=>b.v>a.v?b:a).k) + " " + rt(ex.reduce((a,b)=>b.v>a.v?b:a).v) : "sem dados"))}">`;
   const pz = mx*100 > 2 ? 0.01 : 0.005; for (let v = -Math.floor(mx/pz)*pz; v <= mx + 1e-12; v += pz){ const z = Math.abs(v) < 1e-9; s += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${z?"#b9bdb6":"#ebede7"}"/><text x="${L-6}" y="${Y(v)+4}" font-size="10.5" text-anchor="end" fill="#5f645f">${z?"0%":(v<0?"−":"+")+nf1.format(Math.abs(v*100))+"%"}</text>`; }
   ex.forEach((x,i)=>{ const y1 = Y(Math.max(0,x.v)), y2 = Y(Math.min(0,x.v)); s += `<rect x="${L+i*bw+1}" y="${y1}" width="${Math.max(1,bw-2)}" height="${Math.max(1,y2-y1)}" rx="2" fill="${x.v>=0?"#13a678":"#f0a77a"}" data-tip="${mesRot(x.k)}: ${ppF(x.v).replace(/<[^>]+>/g,"")} sobre o ${esc(bn)}"/>`; if (x.k.endsWith("-01")) s += `<text x="${L+i*bw}" y="${H-8}" font-size="11" fill="#5f645f">${x.k.slice(0,4)}</text>`; });
   h += `<div class="card mt"><h2>${esc(bn)}+ mensal · ${p}</h2><p class="sub">${ex.filter(x=>x.v>0).length} de ${ex.length} meses acima do ${esc(bn)}</p>${s}</svg></div>`;
@@ -2343,7 +2359,7 @@ function aaDistrib(mu, sd, rotulo){
   const lo = mu - 2.57*sd, hi = mu + 2.57*sd, pts = [], area = [];
   for (let i=0;i<=160;i++){ const x = x0 + (x1-x0)*i/160; pts.push(`${X(x).toFixed(1)},${Y(pdf(x)).toFixed(1)}`); if (x>=lo && x<=hi) area.push(`${X(x).toFixed(1)},${Y(pdf(x)).toFixed(1)}`); }
   const f1 = v=>(v<0?"−":"")+nf1.format(Math.abs(v*100))+"%";
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Distribuição de retornos anuais">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc("Distribuição normal de retornos em 1 ano: média " + f1(mu) + ", faixa de 99% de " + f1(lo) + " a " + f1(hi))}">`;
   s += `<polygon points="${X(lo).toFixed(1)},${Y(0)} ${area.join(" ")} ${X(hi).toFixed(1)},${Y(0)}" fill="#b6d7a8" opacity=".45"/>`;
   s += `<polyline points="${pts.join(" ")}" fill="none" stroke="${COR_AA}" stroke-width="2"/>`;
   s += `<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#c9d3c4"/>`;
