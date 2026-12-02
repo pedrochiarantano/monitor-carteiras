@@ -227,13 +227,14 @@ body.sd-min .sd-nav button,body.sd-min .sd-fim a{justify-content:center;padding:
 @media (max-width:900px){body.comside{--sw:64px}.sd-logo,.sd-eb,.sd-nav span,.sd-fim span{display:none}.sd-top{justify-content:center;padding:16px 0 10px}.sd-tg{display:none}.sd-nav button,.sd-fim a{justify-content:center;padding:10px 0}}
 
 /* ---------- tabelas do Monitor de Fundos (largura fixa, como na planilha) ---------- */
-main.wide{max-width:none;padding:16px 24px 24px}
+/* largura da própria tabela (colunas fixas), centralizada; em telas menores, rola para o lado */
+main.wide{max-width:100%;width:fit-content;min-width:min(1360px,100%);padding:16px 24px 24px}
 .fhead{display:flex;align-items:flex-end;gap:16px 24px;flex-wrap:wrap;margin-bottom:12px}
 .fhead h1{margin:4px 0 0;font-size:22px}
 .fhead .fsub{font-size:12.5px;color:var(--ink-corpo);margin-top:2px}
 .fhead .flt{margin:0;margin-left:auto}
 .tw.ft{height:calc(100vh - 222px);max-height:none;min-height:360px;background:var(--card)}
-.ftab.fx{table-layout:fixed;width:100%}
+.ftab.fx{table-layout:fixed;width:auto}
 .ftab.fx th{white-space:normal;line-height:1.2;vertical-align:bottom;text-align:center;padding:7px 6px}
 .ftab.fx th:first-child{text-align:left}
 .ftab.fx td{overflow:hidden;text-overflow:ellipsis;padding:5px 8px}
