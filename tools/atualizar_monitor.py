@@ -122,8 +122,7 @@ def main():
     for nome in faltam:
         try:
             extra = consultar(alvo.strftime("%d/%m/%Y"), nome)[1:]
-        except Exception as e:
-            print("  %s: erro na consulta por nome (%s)" % (nome, e))
+        except Exception:   # a Comdinheiro responde sem tabela quando a carteira não existe
             extra = []
         extra = [r for r in extra if num(r[6]) is not None]
         if extra:
@@ -136,7 +135,7 @@ def main():
     if recuperadas:
         print("Consolidadas consultadas pelo nome: " + ", ".join(recuperadas))
     if sem_dados:
-        print("Com IPS/perfil cadastrado, mas sem posição na Comdinheiro: " + ", ".join(sem_dados))
+        print("Com IPS/perfil cadastrado, mas sem carteira ou posição na Comdinheiro: " + ", ".join(sem_dados))
 
     pos = []
     for r in rows:
