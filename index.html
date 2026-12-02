@@ -16,7 +16,7 @@
   --verde-etti:#224725; --verde-vivo:#00bf85; --creme:#fff8ed; --creme-2:#fff2e6; --pessego:#f8cbad;
   --verde-claro:#b6d7a8; --branco:#ffffff; --cinza:#7f7f7f;
   --surface:var(--creme); --card:var(--branco); --ink:var(--verde-etti); --ink-corpo:#5f645f;
-  --borda:var(--verde-claro); --radius:6.5px; --pad:20px; --gutter:18px;
+  --borda:var(--verde-claro); --borda-campo:#6f9867; --radius:6.5px; --pad:20px; --gutter:18px;
   --font:"Raleway","Liberation Sans",Arial,sans-serif;
 }
 *{box-sizing:border-box}
@@ -40,6 +40,11 @@ button,input,select{font-family:inherit;font-size:inherit;color:inherit;font-var
 .tabs a{color:var(--verde-claro);text-decoration:none;padding:11px 14px;font-weight:600;font-size:13px;border-bottom:3px solid transparent;white-space:nowrap}
 .tabs a:hover{color:var(--creme)}
 .tabs a[aria-current="page"]{color:var(--creme);border-bottom-color:var(--verde-vivo)}
+/* sub-abas: só aparecem quando o menu lateral está recolhido (ou em telas estreitas), para nenhuma página ficar inacessível */
+.tabs{display:none}
+body.sd-min .tabs:not(:empty){display:flex}
+@media (max-width:900px){.tabs:not(:empty){display:flex}}
+.tabs a{display:flex;align-items:center;min-height:44px}
 .tabs .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9999px;background:var(--pessego);color:var(--verde-etti);font-size:11px;font-weight:700;text-align:center}
 
 main{max-width:1360px;margin:0 auto;padding:24px 28px 40px}
@@ -63,7 +68,7 @@ h2{font-size:16px;font-weight:700;margin:0 0 4px}
 .tile .v{font-size:28px;font-weight:700;margin:6px 0 2px;letter-spacing:-.3px}
 .tile .s{font-size:12px;color:var(--ink-corpo)}
 .tile.dest .s{color:var(--verde-claro)}
-.tile.dest .k{color:var(--verde-vivo);opacity:1}
+.tile.dest .k{color:#2ed39c;opacity:1}
 .mt{margin-top:var(--gutter)}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .muted{color:var(--ink-corpo)}
@@ -129,7 +134,9 @@ tr.hl td{background:#eef6ea}
 .cols .c i{width:min(28px,80%);background:var(--verde-etti);border-radius:4px 4px 0 0;display:block}
 .cols .c em{font-style:normal;font-size:11px;font-weight:700;margin-bottom:3px;white-space:nowrap}
 .colx{display:flex;gap:6px;font-size:11px;color:var(--ink-corpo);margin-top:5px}
-.colx span{flex:1;text-align:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.colx span{flex:1;text-align:center;min-width:0;line-height:1.2}
+.colx.esp span{white-space:nowrap;overflow:visible}
+@media (max-width:640px){.ftab.fx col:first-child{width:180px !important}}
 svg text{font-family:var(--font)}
 
 /* ---------- formulários ---------- */
@@ -137,7 +144,8 @@ svg text{font-family:var(--font)}
 .btn.sec{background:#fff;color:var(--verde-etti);box-shadow:inset 0 0 0 1.5px var(--verde-etti)}
 .btn.sm{padding:4px 10px;font-size:12px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-input[type=number],input[type=text],input[type=search],select{border:1px solid var(--borda);border-radius:5px;padding:6px 8px;background:#fff}
+input[type=number],input[type=text],input[type=search],input[type=date],input[type=password],select{border:1px solid var(--borda-campo);border-radius:5px;padding:6px 8px;background:#fff}
+input:hover,select:hover{border-color:var(--verde-etti)}
 input[type=number]{width:72px;text-align:right}
 input.pct{width:50px;padding:5px 4px}
 .flt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -148,6 +156,9 @@ input.pct{width:50px;padding:5px 4px}
 .alert .t{font-weight:700}
 .alert .d{font-size:12.5px;color:var(--ink-corpo)}
 .alert.ack{opacity:.55}
+@media (max-width:640px){.alert{grid-template-columns:1fr auto;gap:6px 12px}.alert>div:first-child{grid-column:1/-1}.alert>div:nth-child(2){min-width:0}}
+@media (max-width:640px){.form2{grid-template-columns:1fr}.form2 label{grid-column:auto !important}}
+@media (pointer:coarse){.chipbtn,.btn,.seg button,select,input[type=text],input[type=search],input[type=number],input[type=date],input[type=password]{min-height:40px}.btn.sm{min-height:36px}.sd-sub a{min-height:40px}}
 .save{font-size:12px;color:var(--verde-claro);align-self:center;margin-right:10px;white-space:nowrap}
 #tip{position:fixed;pointer-events:none;background:var(--verde-etti);color:var(--creme);font-size:12px;padding:7px 10px;border-radius:5px;max-width:320px;z-index:50;display:none;line-height:1.35;white-space:pre-line}
 .empty{padding:30px;text-align:center;color:var(--ink-corpo)}
@@ -350,7 +361,7 @@ details.simadv summary{cursor:pointer;font-size:12.5px;font-weight:700;margin-bo
     <button data-pmod="on">Onshore</button><button data-pmod="off">Offshore</button>
   </div>
 </header>
-<nav class="tabs" id="tabs" style="display:none" hidden></nav>
+<nav class="tabs" id="tabs" aria-label="Subseções"></nav>
 <main id="view" style="display:none"></main>
 <footer id="foot" style="display:none"></footer>
 <div id="tip" role="tooltip"></div>
@@ -588,7 +599,7 @@ function colunas(items, fmtCap, fmtTip, o){
   o = o||{}; const mx = Math.max(...items.map(i=>i.v), 1e-9);
   const top = o.capTop ? new Set(items.slice().sort((a,b)=>b.v-a.v).slice(0,o.capTop).filter(i=>i.v>0)) : null;
   return `<div class="cols">` + items.map(i=>`<div class="c" data-tip="${esc(i.label)}\n${esc(fmtTip(i.v,i))}"><em>${i.v>0&&(!top||top.has(i))?esc(fmtCap(i.v,i)):""}</em><i style="height:${i.v>0?Math.max(2,i.v/mx*150):0}px"></i></div>`).join("")
-    + `</div><div class="colx">` + items.map((i,n)=>`<span title="${esc(i.label)}">${!o.xEvery||n%o.xEvery===0?esc(i.label):""}</span>`).join("") + `</div>`;
+    + `</div><div class="colx${o.xEvery?" esp":""}">` + items.map((i,n)=>`<span title="${esc(i.label)}">${!o.xEvery||n%o.xEvery===0?esc(i.label):""}</span>`).join("") + `</div>`;
 }
 function linha(pts, ccy){
   if (pts.length < 2) return `<div class="empty small">O histórico começa a se formar a cada atualização diária.</div>`;
@@ -628,7 +639,7 @@ function vPainel(){
     <div class="tile dest"><div class="k">Patrimônio sob gestão</div><div class="v">${compacto(tot,ccy)}</div><div class="s">${subAum}</div></div>
     <div class="tile"><div class="k">Carteiras</div><div class="v">${ps.length}</div><div class="s">${comIPS} com IPS ou perfil</div></div>
     <div class="tile"><div class="k">Fora da banda</div><div class="v">${fora}</div><div class="s">carteiras com ao menos uma classe fora</div></div>
-    <div class="tile"><div class="k">Alertas abertos</div><div class="v">${ab.length}</div><div class="s">${nCrit} críticos · ${nAten} de atenção</div></div>
+    <div class="tile"><div class="k">Alertas prioritários</div><div class="v">${nCrit + nAten}</div><div class="s">${nCrit} críticos · ${nAten} de atenção<br>${ab.length - nCrit - nAten} informativos</div></div>
     <div class="tile"><div class="k">Sem classe</div><div class="v">${compacto(nm,ccy)}</div><div class="s">${pct(nm/(tot||1))} do patrimônio</div></div>
   </div>`;
   // alocação por classe: onshore e offshore separados, cada um na sua moeda
@@ -986,16 +997,13 @@ function render(){
   else if (SEC_P.has(S.view)) { S.secao = "p"; S.ultP = S.view; }
   else if (SEC_S.has(S.view)) { S.secao = "s"; S.ultS = S.view; }
   else if (S.view!=="acesso") { S.secao = "c"; S.ultC = S.view; }
-  const fs = S.secao!=="c";
+  const fs = S.secao!=="c", ac = S.view==="acesso";
   cabecalho();
   document.querySelectorAll("#segUni button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.uni===S.uni));
-  document.querySelectorAll("[data-secao]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.secao===S.secao));
-  document.getElementById("segUni").style.display = fs ? "none" : "";
-  document.getElementById("segPerf").style.display = S.secao==="p" ? "" : "none";
+  document.querySelectorAll("[data-secao]").forEach(b=>b.setAttribute("aria-pressed", !ac && b.dataset.secao===S.secao));
+  document.getElementById("segUni").style.display = fs || ac ? "none" : "";
+  document.getElementById("segPerf").style.display = S.secao==="p" && !ac ? "" : "none";
   document.querySelectorAll("#segPerf button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.pmod===P.mod));
-  document.querySelectorAll("#tabs a.tc").forEach(a=>a.style.display = S.secao==="c" ? "" : "none");
-  document.querySelectorAll("#tabs a.tf").forEach(a=>a.style.display = S.secao==="f" ? "" : "none");
-  document.querySelectorAll("#tabs a.tp").forEach(a=>a.style.display = S.secao==="p" ? "" : "none");
   document.getElementById("view").classList.toggle("wide", S.view==="fundos" || S.view==="fiis");
   document.querySelectorAll("#side .sd-grp").forEach(g=>{ const k = g.dataset.grp, ab = k===S.secao ? !S.grpFechado : !!(S.grpAberto||{})[k];
     g.classList.toggle("aberto", ab); g.querySelector("button").setAttribute("aria-expanded", ab); });
@@ -1005,6 +1013,9 @@ function render(){
   const ps = new Set(portsVis().map(p=>p.nome));
   const nAb = abertos(M.alertas.filter(a=>ps.has(a.cart) && a.sev!=="info")).length;
   document.getElementById("bAl").textContent = nAb || "";
+  // sub-abas (visíveis com o menu recolhido): cópia das subseções da seção atual, sem ids duplicados
+  const grpAtual = ac ? null : document.querySelector(`#side .sd-grp[data-grp="${S.secao}"] .sd-sub`);
+  document.getElementById("tabs").innerHTML = grpAtual ? grpAtual.innerHTML.replace(/\sid="[^"]*"/g, "") : "";
   const sy = window.scrollY, foc = document.activeElement && document.activeElement.id;
   const selStart = document.activeElement && document.activeElement.selectionStart;
   document.getElementById("view").innerHTML = VIEWS[S.view]();
@@ -1014,8 +1025,11 @@ function render(){
 }
 function cabecalho(){
   const sub = document.getElementById("hdrSub"), ft = document.getElementById("foot");
-  document.getElementById("hdrTit").textContent = S.secao==="f" ? "Fundos" : S.secao==="p" ? "Performances" : S.secao==="s" ? "Simulação" : "Carteiras";
-  if (S.secao==="s" && S.view==="alocacao"){
+  document.getElementById("hdrTit").textContent = S.view==="acesso" ? "Acesso" : S.secao==="f" ? "Fundos" : S.secao==="p" ? "Performances" : S.secao==="s" ? "Simulação" : "Carteiras";
+  if (S.view==="acesso"){
+    sub.textContent = "Usuários, senha e gravação no GitHub";
+    ft.innerHTML = "Etti Partners | Uso interno e confidencial.";
+  } else if (S.secao==="s" && S.view==="alocacao"){
     sub.textContent = AA ? `Séries até ${dtBR(AA.ref)} · atualizado em ${dtBR((AA.gerado_em||"").slice(0,10))} ${(AA.gerado_em||"").slice(11,16)}` : "";
     ft.innerHTML = "Etti Partners | Uso interno e confidencial. Simulação ilustrativa: retornos históricos não garantem retornos futuros.";
   } else if (S.secao==="s"){
