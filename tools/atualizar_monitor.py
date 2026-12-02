@@ -51,14 +51,14 @@ def iso(s):
     m = re.match(r"^(\d{2})/(\d{2})/(\d{4})$", (s or "").strip())
     return f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else None
 
-def consultar(data_br):
+def consultar(data_br, nome=""):
     if "--raw" in sys.argv:
         raw = open(sys.argv[sys.argv.index("--raw") + 1], encoding="utf-8").read()
         tab = json.loads(raw)["tables"]["tab0"]
         ks = sorted([k for k in tab if k.startswith("lin")], key=lambda k: int(k[3:]))
         return [[tab[k][c] for c in sorted(tab[k], key=lambda c: int(c[3:]))] for k in ks]
     inner = ("RelatorioGerencialCarteiras001.php?&data_analise=" + data_br +
-             "&data_ini=&nome_portfolio=&variaveis=" + VARS +
+             "&data_ini=&nome_portfolio=" + urllib.parse.quote(nome) + "&variaveis=" + VARS +
              "&filtro=todos&ativo=&filtro_IF=todos&relat_alias=&layout=0&layoutB=0"
              "&num_casas=&enviar_email=0&portfolio_editavel=&filtro_id=&orderBy=")
     body = urllib.parse.urlencode({
@@ -111,6 +111,32 @@ def main():
         raise SystemExit("Sem dados válidos nos últimos dias úteis")
     if "--data" in sys.argv and "--raw" in sys.argv:
         pass
+
+    # Carteiras consolidadas (ex.: cliente_40 = BTG + Bradesco) não vêm no relatório geral: as que têm IPS/perfil
+    # cadastrado e não vieram são consultadas pelo nome; as linhas voltam com o nome da consolidada.
+    cfg = cripto.ler(os.path.join(saida, "config.enc"), key, {}) or {}
+    vieram = {r[0] for r in rows}
+    esperadas = [c for u in ("onshore", "offshore") for c in ((cfg.get(u) or {}).get("clients") or {})]
+    faltam = [] if "--raw" in sys.argv else [c for c in esperadas if c not in vieram]
+    recuperadas, sem_dados = [], []
+    for nome in faltam:
+        try:
+            extra = consultar(alvo.strftime("%d/%m/%Y"), nome)[1:]
+        except Exception as e:
+            print("  %s: erro na consulta por nome (%s)" % (nome, e))
+            extra = []
+        extra = [r for r in extra if num(r[6]) is not None]
+        if extra:
+            for r in extra:
+                r[0] = nome
+            rows += extra
+            recuperadas.append("%s (%d posições)" % (nome, len(extra)))
+        else:
+            sem_dados.append(nome)
+    if recuperadas:
+        print("Consolidadas consultadas pelo nome: " + ", ".join(recuperadas))
+    if sem_dados:
+        print("Com IPS/perfil cadastrado, mas sem posição na Comdinheiro: " + ", ".join(sem_dados))
 
     pos = []
     for r in rows:
