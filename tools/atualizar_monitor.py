@@ -72,6 +72,17 @@ def consultar(data_br, nome=""):
     ks = sorted([k for k in tab if k.startswith("lin")], key=lambda k: int(k[3:]))
     return [[tab[k][c] for c in sorted(tab[k], key=lambda c: int(c[3:]))] for k in ks]
 
+def linha_para_pos(r):
+    """Uma linha do Relatório Gerencial vira uma posição (None se não tem saldo)."""
+    sb = num(r[6])
+    if sb is None: return None
+    return {
+        "c": r[0], "a": r[1], "ds": r[2].strip(), "al": (r[3] or "").strip()[:18], "t": r[4], "tk": r[5], "sb": round(sb, 2),
+        "sl": round(num(r[17]) or 0, 2), "q": num(r[7]), "mc": r[8], "lq": r[9], "if": r[10],
+        "dr": iso(r[12]), "vc": iso(r[13]), "du": num(r[14]), "ap": iso(r[15]),
+        "pl": (int(num(r[16])) if num(r[16]) is not None else None),
+        "off": r[0].endswith("_offshore")}
+
 def ptax(d):
     for _ in range(7):
         ds = d.strftime("%m-%d-%Y")
@@ -137,16 +148,7 @@ def main():
     if sem_dados:
         print("Com IPS/perfil cadastrado, mas sem carteira ou posição na Comdinheiro: " + ", ".join(sem_dados))
 
-    pos = []
-    for r in rows:
-        sb = num(r[6])
-        if sb is None: continue
-        pos.append({
-            "c": r[0], "a": r[1], "ds": r[2].strip(), "al": (r[3] or "").strip()[:18], "t": r[4], "tk": r[5], "sb": round(sb, 2),
-            "sl": round(num(r[17]) or 0, 2), "q": num(r[7]), "mc": r[8], "lq": r[9], "if": r[10],
-            "dr": iso(r[12]), "vc": iso(r[13]), "du": num(r[14]), "ap": iso(r[15]),
-            "pl": (int(num(r[16])) if num(r[16]) is not None else None),
-            "off": r[0].endswith("_offshore")})
+    pos = [p for p in (linha_para_pos(r) for r in rows) if p]
     px, px_d = ptax(alvo)
     meta = {"data_analise": alvo.isoformat(), "ptax": px, "ptax_data": px_d,
             "gerado_em": hoje.strftime("%Y-%m-%dT%H:%M"), "posicoes": len(pos),
