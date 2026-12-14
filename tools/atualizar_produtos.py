@@ -402,7 +402,8 @@ def main():
     print("Carteiras modelo em %s:" % alvo.strftime("%d/%m/%Y"))
     for uni, pre in (("on", "ModeloOn"), ("off", "ModeloOff")):
         for perfil, sigs in PERFIS:
-            ultimo = ((ant or {}).get(uni, {}).get(perfil) or {}).get("modelo") or ""
+            vv = ((ant or {}).get(uni, {}).get(perfil) or {})
+            ultimo = (vv.get("modelo") or "") if vv.get("fonte") in ("comdinheiro", "semente") else ""
             m0 = re.match(r"^%s([A-Za-z]+)(\d+)$" % pre, ultimo)
             nome, desde = procurar(pre, sigs, alvo, int(m0.group(2)) if m0 else 0, m0.group(1) if m0 else None)
             if not nome:
@@ -444,7 +445,7 @@ def main():
                 continue
             velho = ((ant or {}).get(uni) or {}).get(perfil)
             sem = (semente.get(uni) or {}).get(perfil)
-            base = velho if velho and velho.get("pos") else sem
+            base = velho if velho and velho.get("pos") and velho.get("fonte") == "comdinheiro" else sem
             if not base:
                 continue
             pos = [dict(p) for p in base["pos"]]
