@@ -2102,10 +2102,11 @@ function prodEstrutura(m){
   return {cls, grupos, tot, U};
 }
 function prodCurto(m, k, pr){
+  if (k==="_resto") return "";
   if (pr.cnpj) return pr.cnpj;
   if (pr.isin) return pr.isin + (pr.ticker ? " · " + pr.ticker + (pr.bolsa ? " " + pr.bolsa : "") : "");
-  const t = /^(NTNB|NTNF|LFT|LTN|NTNC)_\d{8}_(\d{2})(\d{2})(\d{4})$/.exec(k);
-  if (t){ const mm = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+t[3]-1]; return {NTNB:"NTN-B",NTNF:"NTN-F",LFT:"LFT",LTN:"LTN",NTNC:"NTN-C"}[t[1]] + " " + mm + "/" + t[4]; }
+  const t = /^(NTNB|NTNF|LFT|LTN|NTNC)_[^_]+_(\d{2})(\d{2})(\d{4})$/i.exec(k);
+  if (t){ const mm = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+t[3]-1]; return {NTNB:"NTN-B",NTNF:"NTN-F",LFT:"LFT",LTN:"LTN",NTNC:"NTN-C"}[t[1].toUpperCase()] + " " + mm + "/" + t[4]; }
   return k.replace(/^(US|IE):/, "");
 }
 function prodNome(m, x){
@@ -2136,7 +2137,9 @@ function vProdutos(){
   let h = cabec("Produtos", "Carteira recomendada", `Produtos de cada classe nas carteiras modelo ${off?"offshore":"onshore"} · cotas até ${dtBR(PRD.ref)}`);
   h += `<div class="tiles">${PERFIS_P.map(pf=>{ const u = U[pf]; if (!u) return `<div class="tile"><div class="k" style="color:${COR_P[pf]}">${pf}</div><div class="v">–</div><div class="s">sem carteira modelo</div></div>`;
     const mm = u.m || {}, n = (u.pos||[]).length;
-    return `<div class="tile"><div class="k" style="color:${COR_P[pf]}">${pf}</div><div class="v">${rt(mm.ano)}</div><div class="s">no ano · ${esc(off?"T-Bill":"CDI")}+ ${ppF(mm.ano!=null && Bm.ano!=null ? mm.ano - Bm.ano : null)}<br>${rt(mm.r12)} em 12 meses · ${n} produtos · ${esc(u.modelo)}</div></div>`; }).join("")}</div>`;
+    return `<div class="tile"><div class="k" style="color:${COR_P[pf]}">${pf}</div><div class="v">${rt(mm.ano)}</div><div class="s">no ano · ${esc(off?"T-Bill":"CDI")}+ ${ppF(mm.ano!=null && Bm.ano!=null ? mm.ano - Bm.ano : null)}<br>${rt(mm.r12)} em 12 meses · ${n} produtos · ${esc(u.modelo)}${u.estimada?` <span class="muted" data-tip="Retorno estimado com os pesos atuais dos produtos, rebalanceados diariamente">(estimado)</span>`:""}</div></div>`; }).join("")}</div>`;
+  const lidas = PERFIS_P.map(pf=>U[pf]).filter(u=>u && u.fonte && u.fonte!=="comdinheiro");
+  if (lidas.length) h += `<div class="card" style="padding:10px 16px;margin-bottom:var(--gutter)"><p class="small" style="margin:0">Composição ${lidas.length===3?"":"de parte das carteiras "}lida da Comdinheiro em ${dtBR(lidas[0].lido_em)}${PERFIS_P.some(pf=>U[pf] && /^Planilha/.test(U[pf].modelo||""))?" (Arrojado: planilha da carteira recomendada)":""}. A leitura diária das carteiras modelo volta assim que a conta da Comdinheiro tiver cota de uso; os retornos dos produtos seguem atualizados.</p></div>`;
   const filtro = `<div class="flt" style="margin:0">${[["todos","Todos os perfis"]].concat(PERFIS_P.map(p=>[p,p])).map(([v,l])=>`<button class="chipbtn" data-prperf="${v}" aria-pressed="${PR.perfil===v}">${l}</button>`).join("")}</div>`;
   const vis = x => PR.perfil==="todos" || (x.w[PR.perfil]||0) > 0;
   const nCol = off ? 14 : 19;
@@ -2155,7 +2158,7 @@ function vProdutos(){
       if (off) t += `<td class="gs small">${esc(pr.bolsa||"")}${pr.ticker?` <span class="muted">${esc(pr.ticker)}</span>`:""}</td>`;
       else t += `<td class="r gs">${cad.aplic_min!=null?brlMin(cad.aplic_min):dashF}</td><td class="r">${cad.tx_adm!=null?nf2.format(cad.tx_adm*100)+"%":dashF}</td><td class="small"><span class="tp"${cad.tx_perf?` data-tip="${esc(cad.tx_perf)}"`:""}>${txPerf(cad.tx_perf)}</span></td><td class="small">${esc(cad.bench||"")||dashF}</td><td class="small">${esc(cad.resgate||pr.liq||"")||dashF}</td><td class="r">${cad.pl!=null?plMi(cad.pl):dashF}</td>`;
       t += CAMPOS_PR.map((cc,i)=>`<td class="r${i===0?" gs":""}">${rt(mm[cc[0]])}</td>`).join("") + `<td class="r">${rt(mm.v12,1)}</td>`;
-      const ob = off ? (pr.desc||"") : [pr.exp, pr.obs].filter(Boolean).join(" · ");
+      const ob = off ? (pr.desc||"") : [pr.exp, pr.obs, pr.proxy ? "Retornos da " + prodCurto(m, pr.proxy, {}) + " (mesmo indexador)" : ""].filter(Boolean).join(" · ");
       const lam = off && pr.lamina ? ` <a href="${esc(pr.lamina)}" target="_blank" rel="noopener noreferrer">lâmina</a>` : "";
       t += `<td class="gs small"><span class="ob"${ob?` data-tip="${esc(ob)}"`:""}>${esc(ob)||(lam?"":dashF)}</span>${lam}</td></tr>`;
     });

@@ -52,26 +52,26 @@ BENCH_CLASSE = {
             "HF & PE": "T-Bill (BIL)", "Commodities": "Ouro (GLD)", "Currencies": "T-Bill (BIL)"},
 }
 # ativos offshore que não estão na planilha da carteira recomendada
-NOMES_OFF = {"US4642852044": "iShares Gold Trust (IAU)", "US46137V3574": "Invesco Global Listed Private Equity (PSP)",
+NOMES_OFF = {"US4642852044": "iShares Gold Trust (IAU)", "US46137V3574": "Invesco S&P 500 Equal Weight ETF (RSP)",
              "US78467X1090": "SPDR Dow Jones Industrial Average ETF (DIA)", "VPL": "Vanguard FTSE Pacific ETF (VPL)",
              "CSNDX": "iShares Nasdaq 100 UCITS ETF (CSNDX)", "EIMI": "iShares Core MSCI EM IMI UCITS ETF (EIMI)",
              "KTOS": "Kratos Defense & Security Solutions (KTOS)"}
-CLASSE_OFF_EXTRA = {"US4642852044": "Commodities", "US46137V3574": "HF & PE", "US78467X1090": "US Equities",
+CLASSE_OFF_EXTRA = {"US4642852044": "Commodities", "US46137V3574": "US Equities", "US78467X1090": "US Equities",
                     "VPL": "Global Equities", "CSNDX": "US Equities", "EIMI": "EM Equities", "KTOS": "US Equities",
                     "US50077B2079": "US Equities"}
 
 
-def contas():
-    """Conta das carteiras recomendadas (Performances) e, como alternativa, a conta principal."""
-    out = []
-    for pre in ("COMDINHEIRO_PERF", "COMDINHEIRO"):
+def conta(tipo):
+    """perf: conta das carteiras recomendadas (onde estão as carteiras modelo); base: conta principal."""
+    pres = ["COMDINHEIRO_PERF", "COMDINHEIRO"] if tipo == "perf" else ["COMDINHEIRO", "COMDINHEIRO_PERF"]
+    for pre in pres:
         u, p = os.environ.get(pre + "_USER"), os.environ.get(pre + "_PASS")
-        if u and p and (u, p) not in out:
-            out.append((u, p))
-    return out
+        if u and p:
+            return u, p
+    return None, None
 
 
-CONTA = {"i": 0}
+SEM_COTA = set()
 
 
 def erro_api(e):
@@ -83,34 +83,38 @@ def erro_api(e):
         return ""
 
 
-def chamar(url_interna, tentativas=2):
-    cs = contas()
-    msgs = []
-    while CONTA["i"] < len(cs):
-        u, p = cs[CONTA["i"]]
-        corpo = urllib.parse.urlencode([("username", u), ("password", p), ("URL", url_interna), ("format", "json3")]).encode()
-        for t in range(tentativas):
-            try:
-                req = urllib.request.Request(API, data=corpo, method="POST",
-                                             headers={"Content-Type": "application/x-www-form-urlencoded"})
-                with urllib.request.urlopen(req, timeout=300) as r:
-                    return json.loads(r.read().decode("utf-8", "replace"))
-            except urllib.error.HTTPError as e:
-                m = erro_api(e)
-                msgs.append("%s %s" % (e, m))
-                if re.search(r"limit|excede|exceed|cota de uso|usage|quota", m, re.I):
-                    print("     conta %d da Comdinheiro sem cota de uso: %s" % (CONTA["i"] + 1, m))
-                    CONTA["i"] += 1
-                    break
-                if e.code == 400:
-                    raise RuntimeError("Comdinheiro: %s" % msgs[-1])
-                time.sleep(5)
-            except Exception as e:
-                msgs.append(str(e))
-                time.sleep(5)
-        else:
-            raise RuntimeError("Comdinheiro: %s" % msgs[-1])
-    raise RuntimeError("Comdinheiro: nenhuma conta disponível (%s)" % (msgs[-1] if msgs else "sem credenciais"))
+def chamar(url_interna, tipo="base", tentativas=2):
+    if tipo in SEM_COTA:
+        raise RuntimeError("Comdinheiro: conta %s sem cota de uso neste mês" % tipo)
+    u, p = conta(tipo)
+    if not u:
+        raise RuntimeError("Comdinheiro: sem credenciais")
+    corpo = urllib.parse.urlencode([("username", u), ("password", p), ("URL", url_interna), ("format", "json3")]).encode()
+    err = None
+    for t in range(tentativas):
+        try:
+            req = urllib.request.Request(API, data=corpo, method="POST",
+                                         headers={"Content-Type": "application/x-www-form-urlencoded"})
+            with urllib.request.urlopen(req, timeout=300) as r:
+                return json.loads(r.read().decode("utf-8", "replace"))
+        except urllib.error.HTTPError as e:
+            m = erro_api(e)
+            err = "%s %s" % (e, m)
+            if re.search(r"limite|liberadas|exceed|usage|quota", m, re.I):
+                SEM_COTA.add(tipo)
+                print("     conta %s da Comdinheiro sem cota de uso: %s" % (tipo, m[:220]))
+                break
+            if e.code == 400:
+                break
+            time.sleep(5)
+        except Exception as e:
+            err = str(e)
+            time.sleep(5)
+    raise RuntimeError("Comdinheiro: %s" % err)
+
+
+def chamar_perf(url):
+    return chamar(url, "perf")
 
 
 def tabelas(j):
@@ -182,7 +186,7 @@ def cadastro_fundo(cnpj, data_br):
            "&num_casas=2&pc=nome_fundo&flag_transpor=0&enviar_email=0&mostrar_da=0&op01=tabela"
            "&oculta_cabecalho_sup=0&relat_alias_automatico=cmd_alias_01&order_by=asc")
     try:
-        tabs = tabelas(chamar(url, 2))
+        tabs = tabelas(chamar(url))
     except Exception:
         return None
     t = next((t for t in tabs if len(t) > 1 and len(t[0]) >= 4), None)
@@ -228,7 +232,18 @@ def cnpj_fmt(d):
     return "%s.%s.%s/%s-%s" % (d[:2], d[2:5], d[5:8], d[8:12], d[12:])
 
 
+# classes conferidas com a planilha "Cart Moderada" (Análises de Produtos): o CDI e os ETFs de infraestrutura em CDI
+# representam o crédito pós-fixado (LCA/LCI e debêntures incentivadas)
+CLASSE_ON_EXTRA = {"CDI": "Pós Crédito", "CDII11": "Pós Crédito", "KNDI11": "Pós Crédito", "BINC11": "Pós Crédito",
+                   "IFRI11": "Pós Crédito", "JURO11": "Inflação", "SMAL11": "Ações Brasil", "DIVO11": "Ações Brasil",
+                   "BOVA11": "Ações Brasil", "16617768000149": "Ações Brasil", "23565803000199": "Multimercados & PE",
+                   "35828684000107": "Multimercados & PE", "SPXR11": "RV Internacional", "USDB11": "RF Internacional"}
+NOMES_ON = {"CDI": "LCA / LCI AAA (referência: CDI)"}
+
+
 def classe_on(cod, info, cfg):
+    if cod in CLASSE_ON_EXTRA:
+        return CLASSE_ON_EXTRA[cod]
     if cod in info and info[cod].get("classe"):
         return info[cod]["classe"]
     ac = (cfg.get("onshore") or {}).get("assetClass") or {}
@@ -260,17 +275,95 @@ def classe_off(cod, info, cfg):
 
 
 # ------------------------------------------------------------------ principal
+# códigos alternativos para buscar o histórico de um produto na conta principal
+TICKER_US = {"US4642852044": "IAU", "US46137V3574": "RSP", "US78467X1090": "DIA", "US50077B2079": "KTOS"}
+PROXY = {"LFT_X_01092027": "LFT_05012022_01032028"}
+
+
+def candidatos(k):
+    b = k.split(":")[-1]
+    if k in PROXY:
+        return [PROXY[k]]
+    if re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", b):
+        c = ["IE:" + b if b.startswith("IE") else k, b]
+        if b in TICKER_US:
+            c.insert(0, "US:" + TICKER_US[b])
+        if b.startswith("XS"):
+            c += ["IE:" + b, "US:IBIT"]
+        return list(dict.fromkeys(c))
+    if k in ("KTOS", "VPL"):
+        return ["US:" + k, k]
+    if k == "CSNDX":
+        return ["CSNDX", "IE:IE00B53SZB19"]
+    if k == "EIMI":
+        return ["EIMI", "IE:IE00BKM4GZ66"]
+    return [k]
+
+
+def series_por_codigo(cods, ini, alvo):
+    """Histórico (número-índice) de cada produto pela conta principal, testando códigos alternativos."""
+    achadas, pend = {}, {k: candidatos(k) for k in cods}
+    for rodada in range(3):
+        lote = {k: c[rodada] for k, c in pend.items() if k not in achadas and rodada < len(c)}
+        if not lote:
+            break
+        itens = list(lote.items())
+        for i in range(0, len(itens), 25):
+            parte = itens[i:i + 25]
+            try:
+                cab, _, ds, cols = MC.consulta(chamar, tabelas, [c for _, c in parte], ini, alvo)
+            except Exception as e:
+                print("     lote de históricos: %s" % str(e)[:200])
+                continue
+            for j, (k, _) in enumerate(parte):
+                if j < len(cols) and sum(1 for x in cols[j] if x) > 20:
+                    ult, v = None, []
+                    for x in cols[j]:
+                        ult = x if x else ult
+                        v.append(ult)
+                    achadas[k] = (ds, v)
+    return achadas
+
+
+def carteira_estimada(pos, series):
+    ws = [(p["w"], series[p["k"]]) for p in pos if p["k"] in series]
+    if not ws:
+        return [], []
+    datas = sorted(set(d for _, (ds, _) in ws for d in ds))
+    idx = []
+    for w, (ds, v) in ws:
+        mp = dict(zip(ds, v))
+        ult, col = None, []
+        for d in datas:
+            ult = mp.get(d) or ult
+            col.append(ult)
+        idx.append((w, col))
+    port, val = [], 100.0
+    for t in range(len(datas)):
+        if t:
+            num = den = 0.0
+            for w, col in idx:
+                if col[t] and col[t - 1]:
+                    num += w * (col[t] / col[t - 1] - 1)
+                    den += w
+            val *= 1 + (num / den if den else 0)
+        port.append(val)
+    return datas, port
+
+
 def procurar(pre, sigs, alvo, n0=0, sig0=None):
     if n0 and sig0:
         try:
-            nome, desde = MC.achar_versao(chamar, tabelas, pre + sig0, n0 + 3, alvo, ate=max(1, n0 - 2))
+            nome, desde = MC.achar_versao(chamar_perf, tabelas, pre + sig0, n0 + 3, alvo, ate=max(1, n0 - 2))
             if nome:
                 return nome, desde
         except Exception as e:
             print("  %s%s: erro ao procurar (%s)" % (pre, sig0, e))
     for sig in sigs:
+        if "perf" in SEM_COTA:
+            break
         try:
-            nome, desde = MC.achar_versao(chamar, tabelas, pre + sig, max(INICIO_BUSCA, n0 + 5), alvo)
+            nome, desde = MC.achar_versao(chamar_perf, tabelas, pre + sig, max(INICIO_BUSCA, n0 + 5), alvo)
         except Exception as e:
             print("  %s%s: erro ao procurar (%s)" % (pre, sig, e))
             continue
@@ -290,8 +383,9 @@ def main():
     ant = cripto.ler(arq, key, None)
     hoje = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3)).date()
     alvo = AM.dia_util_anterior(hoje)
-    if "--se-necessario" in sys.argv and ant and ant.get("ref", "") >= alvo.isoformat():
-        print("Produtos já atualizados até %s; nada a fazer." % ant["ref"])
+    # a conta das carteiras modelo tem limite mensal de páginas: na rotina diária, só uma vez por semana
+    if "--se-necessario" in sys.argv and ant and ant.get("gerado_em", "")[:10] >= (hoje - dt.timedelta(days=6)).isoformat():
+        print("Produtos atualizados em %s; a próxima atualização automática é semanal." % ant["gerado_em"][:10])
         return
     diag = "--diag" in sys.argv
     info = cripto.ler(os.path.join(dados, "produtos_info.enc"), key, {}) or {}
@@ -315,7 +409,7 @@ def main():
                 print("  %s %s: nenhuma versão encontrada (%s)" % (uni, perfil, "/".join(pre + s for s in sigs)))
                 continue
             try:
-                c = MC.composicao(chamar, tabelas, nome, ini, alvo)
+                c = MC.composicao(chamar_perf, tabelas, nome, ini, alvo)
             except Exception as e:
                 print("  %s: erro na composição (%s)" % (nome, e))
                 continue
@@ -331,14 +425,56 @@ def main():
                     continue
                 cod, curto = MC.codigo_legivel(cab)
                 series[uni][cod] = (c["datas"], c["series"][cab])
-                pos.append({"k": cod, "w": round(w / soma, 6), "curto": curto})
+                pos.append({"k": cod, "w": round(w / soma if soma >= 0.995 else w, 6), "curto": curto})
             if diag:
                 print("     " + "; ".join("%s %.2f%%" % (p["curto"], 100 * p["w"]) for p in pos))
             if c["datas"]:
                 datas_ref.append(c["datas"][-1])
-            saida[uni][perfil] = {"modelo": nome, "desde": desde.isoformat() if desde else None,
+            if soma < 0.995:
+                pos.append({"k": "_resto", "w": round(1 - soma, 6), "curto": "Não identificado"})
+            saida[uni][perfil] = {"fonte": "comdinheiro", "lido_em": alvo.isoformat(), "modelo": nome, "desde": desde.isoformat() if desde else None,
                                   "r2": c["r2"] and round(c["r2"], 6), "soma": round(soma, 4),
                                   "pos": pos, "m": metricas(c["datas"], c["port"])}
+    # carteiras que não puderam ser lidas agora: última composição conhecida (arquivo anterior ou semente cifrada)
+    semente = cripto.ler(os.path.join(dados, "produtos_pesos.enc"), key, {}) or {}
+    faltam = {}
+    for uni in ("on", "off"):
+        for perfil, _ in PERFIS:
+            if perfil in saida[uni]:
+                continue
+            velho = ((ant or {}).get(uni) or {}).get(perfil)
+            sem = (semente.get(uni) or {}).get(perfil)
+            base = velho if velho and velho.get("pos") else sem
+            if not base:
+                continue
+            pos = [dict(p) for p in base["pos"]]
+            soma = sum(p["w"] for p in pos if p["k"] != "_resto")
+            if soma < 0.995 and not any(p["k"] == "_resto" for p in pos):
+                pos.append({"k": "_resto", "w": round(1 - soma, 6)})
+            saida[uni][perfil] = {"fonte": "anterior" if base is velho else "semente",
+                                  "lido_em": base.get("lido_em") or "2026-12-14", "modelo": base.get("modelo"),
+                                  "desde": base.get("desde"), "pos": pos}
+            for p in pos:
+                if p["k"] != "_resto" and p["k"] not in series[uni]:
+                    faltam.setdefault(uni, set()).add(p["k"])
+            print("  %s %s: composição de %s (%s, lida em %s)" % (uni, perfil, saida[uni][perfil]["fonte"], base.get("modelo"),
+                                                                  saida[uni][perfil]["lido_em"]))
+    for uni, cods in faltam.items():
+        achadas = series_por_codigo(sorted(cods), ini, alvo)
+        series[uni].update(achadas)
+        sem_dado = sorted(set(cods) - set(achadas))
+        print("  Histórico de %d de %d produtos %s pela conta principal%s" % (
+            len(achadas), len(cods), uni, (" · sem histórico: " + ", ".join(sem_dado)) if sem_dado else ""))
+    # carteira estimada (pesos fixos, rebalanceamento diário) para as composições não lidas agora
+    for uni in ("on", "off"):
+        for perfil, v in saida[uni].items():
+            if v.get("m") is not None or not v.get("pos"):
+                continue
+            ds, port = carteira_estimada(v["pos"], series[uni])
+            v["m"] = metricas(ds, port)
+            v["estimada"] = True
+            if ds:
+                datas_ref.append(ds[-1])
     if not saida["on"] and not saida["off"]:
         raise SystemExit("Nenhuma carteira modelo encontrada na Comdinheiro.")
     saida["ref"] = max(datas_ref).isoformat() if datas_ref else alvo.isoformat()
@@ -367,8 +503,16 @@ def main():
     pinfo_off = (info.get("off") or {}).get("produtos") or {}
     nfund = 0
     for uni in ("on", "off"):
-        for cod, (ds, v) in series[uni].items():
+        usados = set(p["k"] for v in saida[uni].values() for p in v.get("pos", []))
+        for cod in sorted(usados):
+            if cod == "_resto":
+                saida["prod"][uni][cod] = {"nome": "Não identificado na composição", "classe": "Outros",
+                                           "obs": "Parte da carteira modelo sem histórico na janela de estimação dos pesos"}
+                continue
+            ds, v = series[uni].get(cod, ([], []))
             p = {"m": metricas(ds, v)}
+            if cod in PROXY:
+                p["proxy"] = PROXY[cod]
             if uni == "on":
                 extra = pinfo_on.get(cod) or {}
                 p["classe"] = classe_on(cod, pinfo_on, cfg)
@@ -384,6 +528,8 @@ def main():
                         p[k] = extra[k]
                 if extra.get("nome") and extra["nome"] != cod:
                     p["nome"] = extra["nome"]
+                if cod in NOMES_ON:
+                    p["nome"] = NOMES_ON[cod]
                 if re.fullmatch(r"\d{14}", cod):
                     p["cnpj"] = cnpj_fmt(cod)
                     velho = (((ant or {}).get("prod") or {}).get("on") or {}).get(cod) or {}
