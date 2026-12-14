@@ -70,12 +70,17 @@ def br_date(s):
 def achar_versao(chamar, tabelas, prefixo, inicio, alvo):
     """Maior número N com ModeloXxxN existente e com cota nos últimos 10 dias."""
     nomes = ["%s%d" % (prefixo, n) for n in range(inicio, 0, -1)]
-    cab, meta, _, _ = consulta(chamar, tabelas, nomes, alvo - dt.timedelta(days=7), alvo)
-    for i, nome in enumerate(nomes):
-        ant, rec = meta.get(cab[i] if i < len(cab) else nome, (None, None))
-        d = br_date(rec)
-        if d and d >= alvo - dt.timedelta(days=10):
-            return nome, br_date(ant)
+    for k in range(0, len(nomes), 15):  # em lotes: um lote só com nomes inexistentes volta HTTP 400
+        lote = nomes[k:k + 15]
+        try:
+            cab, meta, _, _ = consulta(chamar, tabelas, lote, alvo - dt.timedelta(days=7), alvo)
+        except Exception:
+            continue
+        for i, nome in enumerate(lote):
+            ant, rec = meta.get(cab[i] if i < len(cab) else nome, (None, None))
+            d = br_date(rec)
+            if d and d >= alvo - dt.timedelta(days=10):
+                return nome, br_date(ant)
     return None, None
 
 
@@ -107,9 +112,17 @@ def composicao(chamar, tabelas, nome, ini, alvo, janela=90):
             v.append(ult)
         X.append(v)
     p = [port.get(d) for d in datas]
-    idx = [k for k in range(1, len(datas)) if p[k] and p[k - 1]]
-    idx = idx[-janela:]
-    ok = [j for j in range(len(cab)) if all(X[j][k] and X[j][k - 1] for k in idx)]
+    n = len(datas)
+    # ativos com cota no fim do período; ativos que começaram há pouco encurtam a janela (mínimo de 15 dias)
+    vivos = [j for j in range(len(cab)) if n and cols[j] and any(x is not None for x in cols[j][-5:])]
+    idx = [k for k in range(1, n) if p[k] and p[k - 1]][-janela:]
+    for j in vivos:
+        prim = next((k for k in range(n) if X[j][k]), n)
+        resto = [k for k in idx if k > prim]
+        if len(resto) >= 15:
+            idx = resto
+    ok = [j for j in vivos if all(X[j][k] and X[j][k - 1] for k in idx)]
+    fora = [cab[j] for j in vivos if j not in ok]
     A = np.array([[X[j][k] / X[j][k - 1] - 1 for j in ok] for k in idx])
     b = np.array([p[k] / p[k - 1] - 1 for k in idx])
     w = nnls(A, b) if len(idx) > 5 and ok else np.zeros(len(ok))
@@ -119,7 +132,7 @@ def composicao(chamar, tabelas, nome, ini, alvo, janela=90):
     pesos = {cab[j]: float(w[i]) for i, j in enumerate(ok)}
     return {"cab": cab, "meta": meta, "datas": datas, "series": dict(zip(cab, X)), "pesos": pesos,
             "r2": r2, "erro_dia": float(np.std(res)) if len(res) else None, "dias": len(idx),
-            "port": p}
+            "port": p, "fora": fora}
 
 
 def codigo_legivel(c):
