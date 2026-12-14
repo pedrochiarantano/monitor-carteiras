@@ -34,6 +34,21 @@ Edições de IPS, modelo, classificação, durations manuais e o cadastro de fun
 
 Administradores criam e removem usuários em **Acesso**. Remover um usuário tira o acesso pela página; para invalidar de vez o que ele já poderia ter decifrado, é preciso trocar a `DATA_KEY` e recifrar os arquivos.
 
+## Produtos (carteira recomendada)
+
+`tools/atualizar_produtos.py` monta `produtos.enc` (cifrado) com os produtos de cada classe das carteiras modelo da Comdinheiro
+(onshore `ModeloOnCons/Mode/Arro` e offshore `ModeloOffCons/Mode/Arro`, sempre o maior número com cota recente).
+
+- **Composição**: `explode(carteira)` no Histórico de Cotação; os pesos saem de mínimos quadrados não negativos sobre os
+  últimos 90 dias úteis (ajuste exato, R² = 1). Usa a conta `COMDINHEIRO_PERF_*`, a mesma das Performances.
+- **Limite da Comdinheiro**: essa conta tem 600 páginas por mês no Histórico de Cotação. Por isso a rotina diária só
+  atualiza os Produtos uma vez por semana. Sem cota, a composição vem da última leitura (`data/produtos_pesos.enc`, cifrado)
+  e os históricos dos produtos, os benchmarks e o cadastro dos fundos vêm da conta principal (`COMDINHEIRO_*`).
+- **Informações de cada produto**: classe, status, liquidez e observações em `data/produtos_info.enc` (cifrado), extraído das
+  planilhas *Análises_Produtos* e *Carteira Recomendada Offshore*; cadastro dos fundos (aplicação mínima, taxas, benchmark,
+  resgate, PL) pelo ComparaFundos, com cache de 7 dias.
+- Rodar só esta parte: Actions → *Atualizar e publicar* → tarefa `produtos` (`produtos-diag` lista os pesos no log).
+
 ## Simulação · Asset Allocation
 
 Simula uma alocação estática por classe de ativos, local (R$) ou offshore (US$), com as bandas por perfil e
