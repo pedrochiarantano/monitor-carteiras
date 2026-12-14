@@ -42,7 +42,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install cryptography numpy pandas
+      - run: pip install cryptography numpy pandas scipy
       - name: Posições (Comdinheiro + PTAX)
         if: (github.event_name == 'schedule' && github.event.schedule != '41 11 16 * *') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["posicoes","diario","tudo"]'), inputs.tarefa))
         env:

@@ -55,8 +55,9 @@ CONTAS = [(os.environ.get(p + "_USER"), os.environ.get(p + "_PASS")) for p in ("
 
 
 def credenciais():
-    u = os.environ.get("COMDINHEIRO_USER") or os.environ.get("COMDINHEIRO_PERF_USER")
-    p = os.environ.get("COMDINHEIRO_PASS") or os.environ.get("COMDINHEIRO_PERF_PASS")
+    # as carteiras modelo (teóricas) estão na mesma conta das carteiras recomendadas de Performances
+    u = os.environ.get("COMDINHEIRO_PERF_USER") or os.environ.get("COMDINHEIRO_USER")
+    p = os.environ.get("COMDINHEIRO_PERF_PASS") or os.environ.get("COMDINHEIRO_PASS")
     return u, p
 
 
@@ -298,7 +299,22 @@ def main():
         return
     data_br = alvo.strftime("%d/%m/%Y")
     print("Carteiras modelo em %s:" % data_br)
-    numeros, modelos = ({}, {}) if "--diag" in sys.argv else achar_modelos(data_br, ant)
+    if "--diag" in sys.argv:
+        import modelos_comdinheiro as MC
+        for uni, pre, ini in (("on", "ModeloOn", 30), ("off", "ModeloOff", 45)):
+            for perfil, sig in PERFIS:
+                nome, desde = MC.achar_versao(chamar, tabelas, pre + sig, ini, alvo)
+                print("  %s%s -> %s (desde %s)" % (pre, sig, nome, desde))
+                if not nome:
+                    continue
+                c = MC.composicao(chamar, tabelas, nome, alvo - dt.timedelta(days=200), alvo)
+                ws = sorted(c["pesos"].items(), key=lambda x: -x[1])
+                print("     %d ativos no explode · %d dias · R² %s · erro diário %s · soma dos pesos %.4f" % (
+                    len(c["cab"]), c["dias"], c["r2"] and round(c["r2"], 6), c["erro_dia"] and "%.2e" % c["erro_dia"],
+                    sum(c["pesos"].values())))
+                print("     " + "; ".join("%s %.2f%%" % (MC.codigo_legivel(k)[1], 100 * v) for k, v in ws if v > 0.0005))
+        return
+    numeros, modelos = achar_modelos(data_br, ant)
     if not modelos.get("on") and not modelos.get("off"):
         # diagnóstico: o que a Comdinheiro responde para uma carteira modelo conhecida, com cada conta disponível
         for pre in ("COMDINHEIRO", "COMDINHEIRO_PERF"):
