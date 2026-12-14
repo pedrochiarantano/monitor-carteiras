@@ -13,7 +13,7 @@ on:
       tarefa:
         description: "O que atualizar antes de publicar"
         type: choice
-        options: [diario, posicoes, fundos, performance, cotas, alocacao, produtos, duracoes, tudo, so-publicar]
+        options: [diario, posicoes, fundos, performance, cotas, alocacao, produtos, produtos-diag, duracoes, tudo, so-publicar]
         default: diario
 
 permissions:
@@ -89,7 +89,7 @@ jobs:
           DATA_KEY: ${{ secrets.DATA_KEY }}
         run: python tools/atualizar_cotas.py data _base ${{ github.event_name == 'schedule' && '--se-necessario' || '' }}
       - name: Produtos (carteiras modelo e produtos, Comdinheiro)
-        if: (github.event_name == 'schedule' && github.event.schedule != '41 11 16 * *') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["produtos","diario","tudo"]'), inputs.tarefa))
+        if: (github.event_name == 'schedule' && github.event.schedule != '41 11 16 * *') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["produtos","produtos-diag","diario","tudo"]'), inputs.tarefa))
         continue-on-error: true
         env:
           COMDINHEIRO_USER: ${{ secrets.COMDINHEIRO_USER }}
@@ -97,7 +97,7 @@ jobs:
           COMDINHEIRO_PERF_USER: ${{ secrets.COMDINHEIRO_PERF_USER }}
           COMDINHEIRO_PERF_PASS: ${{ secrets.COMDINHEIRO_PERF_PASS }}
           DATA_KEY: ${{ secrets.DATA_KEY }}
-        run: python tools/atualizar_produtos.py data _base ${{ github.event_name == 'schedule' && '--se-necessario' || '' }}
+        run: python tools/atualizar_produtos.py data _base ${{ github.event_name == 'schedule' && '--se-necessario' || '' }} ${{ inputs.tarefa == 'produtos-diag' && '--diag' || '' }}
       - name: Asset Allocation (séries das classes de ativos, Comdinheiro)
         if: (github.event_name == 'schedule' && github.event.schedule != '41 11 16 * *') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["alocacao","diario","tudo"]'), inputs.tarefa))
         continue-on-error: true

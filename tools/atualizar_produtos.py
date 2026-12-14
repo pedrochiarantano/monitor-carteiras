@@ -298,7 +298,7 @@ def main():
         return
     data_br = alvo.strftime("%d/%m/%Y")
     print("Carteiras modelo em %s:" % data_br)
-    numeros, modelos = achar_modelos(data_br, ant)
+    numeros, modelos = ({}, {}) if "--diag" in sys.argv else achar_modelos(data_br, ant)
     if not modelos.get("on") and not modelos.get("off"):
         # diagnóstico: o que a Comdinheiro responde para uma carteira modelo conhecida, com cada conta disponível
         for pre in ("COMDINHEIRO", "COMDINHEIRO_PERF"):
@@ -314,7 +314,11 @@ def main():
                           headers={"Content-Type": "application/x-www-form-urlencoded"}), timeout=120).read().decode("utf-8", "replace")
                 except Exception as e:
                     raw = "erro: %s" % e
-                print("  [%s] %s -> %s" % (pre, nome, raw[:400]))
+                try:
+                    jj = json.loads(raw); jj.pop("meta", None); raw = json.dumps(jj, ensure_ascii=False)
+                except Exception:
+                    pass
+                print("  [%s] %s -> %s" % (pre, nome, raw[:600]))
         raise SystemExit("Nenhuma carteira modelo encontrada na Comdinheiro.")
 
     # produtos e códigos
