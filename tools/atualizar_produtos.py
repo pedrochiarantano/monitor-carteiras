@@ -50,6 +50,8 @@ BENCH_CLASSE = {
             "Commodities": "Ouro (GLD)"},
 }
 FUNDO_TIPOS = {"fundo", "vgbl", "pgbl"}
+CONTAS = [(os.environ.get(p + "_USER"), os.environ.get(p + "_PASS")) for p in ("COMDINHEIRO", "COMDINHEIRO_PERF")
+          if os.environ.get(p + "_USER")]
 
 
 def credenciais():
@@ -85,10 +87,15 @@ def tabelas(j):
 
 # ------------------------------------------------------------------ carteiras modelo
 def posicoes_modelo(nome, data_br, off):
-    try:
-        linhas = AM.consultar(data_br, nome)[1:]
-    except Exception:
-        return []
+    linhas = []
+    for pre in CONTAS:
+        os.environ["COMDINHEIRO_USER"], os.environ["COMDINHEIRO_PASS"] = pre
+        try:
+            linhas = AM.consultar(data_br, nome)[1:]
+        except Exception:
+            linhas = []
+        if linhas:
+            break
     out = []
     for r in linhas:
         p = AM.linha_para_pos(r)
@@ -293,6 +300,21 @@ def main():
     print("Carteiras modelo em %s:" % data_br)
     numeros, modelos = achar_modelos(data_br, ant)
     if not modelos.get("on") and not modelos.get("off"):
+        # diagnóstico: o que a Comdinheiro responde para uma carteira modelo conhecida, com cada conta disponível
+        for pre in ("COMDINHEIRO", "COMDINHEIRO_PERF"):
+            if not os.environ.get(pre + "_USER"):
+                continue
+            for nome in ("ModeloOnMode22", "ModeloOnCons22"):
+                inner = ("RelatorioGerencialCarteiras001.php?&data_analise=" + data_br + "&data_ini=&nome_portfolio=" + nome +
+                         "&variaveis=nome_portfolio+ativo+saldo_bruto&filtro=todos&ativo=&filtro_IF=todos&layout=0&layoutB=0")
+                corpo = urllib.parse.urlencode([("username", os.environ[pre + "_USER"]), ("password", os.environ[pre + "_PASS"]),
+                                                ("URL", inner), ("format", "json3")]).encode()
+                try:
+                    raw = urllib.request.urlopen(urllib.request.Request(API, data=corpo, method="POST",
+                          headers={"Content-Type": "application/x-www-form-urlencoded"}), timeout=120).read().decode("utf-8", "replace")
+                except Exception as e:
+                    raw = "erro: %s" % e
+                print("  [%s] %s -> %s" % (pre, nome, raw[:400]))
         raise SystemExit("Nenhuma carteira modelo encontrada na Comdinheiro.")
 
     # produtos e códigos
