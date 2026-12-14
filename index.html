@@ -2158,7 +2158,8 @@ function vProdutos(){
       if (off) t += `<td class="gs small">${esc(pr.bolsa||"")}${pr.ticker?` <span class="muted">${esc(pr.ticker)}</span>`:""}</td>`;
       else t += `<td class="r gs">${cad.aplic_min!=null?brlMin(cad.aplic_min):dashF}</td><td class="r">${cad.tx_adm!=null?nf2.format(cad.tx_adm*100)+"%":dashF}</td><td class="small"><span class="tp"${cad.tx_perf?` data-tip="${esc(cad.tx_perf)}"`:""}>${txPerf(cad.tx_perf)}</span></td><td class="small">${esc(cad.bench||"")||dashF}</td><td class="small">${esc(cad.resgate||pr.liq||"")||dashF}</td><td class="r">${cad.pl!=null?plMi(cad.pl):dashF}</td>`;
       t += CAMPOS_PR.map((cc,i)=>`<td class="r${i===0?" gs":""}">${rt(mm[cc[0]])}</td>`).join("") + `<td class="r">${rt(mm.v12,1)}</td>`;
-      const ob = off ? (pr.desc||"") : [pr.exp, pr.obs, pr.proxy ? "Retornos da " + prodCurto(m, pr.proxy, {}) + " (mesmo indexador)" : ""].filter(Boolean).join(" · ");
+      const px = pr.proxy ? (off ? "Retornos de " + prodCurto(m, pr.proxy, {}) + " (mesmo índice, sem histórico do produto)" : "Retornos da " + prodCurto(m, pr.proxy, {}) + " (mesmo indexador)") : "";
+      const ob = (off ? [px, pr.desc] : [pr.exp, pr.obs, px]).filter(Boolean).join(" · ");
       const lam = off && pr.lamina ? ` <a href="${esc(pr.lamina)}" target="_blank" rel="noopener noreferrer">lâmina</a>` : "";
       t += `<td class="gs small"><span class="ob"${ob?` data-tip="${esc(ob)}"`:""}>${esc(ob)||(lam?"":dashF)}</span>${lam}</td></tr>`;
     });

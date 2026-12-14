@@ -204,10 +204,10 @@ def cadastro_fundo(cnpj, data_br):
 
     nome = str(l[0]).strip() if l and l[0] else None
     tx = num_api(col("adm"))
-    return {"nome": nome, "aplic_min": num_api(col("aplic", "mín", "min")),
+    return {"nome": nome, "aplic_min": num_api(col("aplic")),
             "tx_adm": (tx / 100 if tx is not None else None), "tx_perf": col("perf"),
             "bench": col("bench"), "resgate": resgate_legivel(col("resg", "conv")),
-            "pl": num_api(col("patrim", "pl")), "classe_anbima": col("classe")}
+            "pl": num_api(col("patrim")), "classe_anbima": col("classe")}
 
 
 def resgate_legivel(s):
@@ -294,16 +294,27 @@ def candidatos(k):
     if k in ("KTOS", "VPL"):
         return ["US:" + k, k]
     if k == "CSNDX":
-        return ["CSNDX", "IE:IE00B53SZB19"]
+        return ["CSNDX", "IE:IE00B53SZB19", "US:QQQ"]
     if k == "EIMI":
-        return ["EIMI", "IE:IE00BKM4GZ66"]
+        return ["EIMI", "IE:IE00BKM4GZ66", "US:IEMG"]
     return [k]
+
+
+# referência de último caso quando o produto não tem histórico (mesmo índice, outro veículo)
+PROXY_ULTIMO = {"IE:IE00B4ND3602": "US:IAU", "IE:IE00B4NCWG09": "US:SLV", "IE:IE00B53SZB19": "US:QQQ",
+                "IE:IE00BKM4GZ66": "US:IEMG", "IE:IE00B5BMR087": "US:SPY", "IE:IE00BGSF1X88": "US:SHV",
+                "IE:IE00B3VWN518": "US:IEF", "IE:IE00B1FZSC47": "US:TIP", "IE:IE00BYXYYJ35": "US:LQD",
+                "IE:IE00BZ17CN18": "US:SHYG", "IE:IE00BYXYYK40": "US:EMB", "IE:IE00BDS67326": "US:EMLC",
+                "IE:IE0006WW1TQ4": "US:EFA", "IE:IE00BM67HT60": "US:VGT", "IE:IE000MLMNYS0": "US:RSP",
+                "IE:IE000YYE6WK5": "US:ITA", "IE:IE000I8KRLL9": "US:SOXX", "IE:IE00BFM6T921": "US:VNQ",
+                "IE:IE00BF3NC260": "US:HYG", "XS:XS2940466316": "US:IBIT"}
 
 
 def series_por_codigo(cods, ini, alvo):
     """Histórico (número-índice) de cada produto pela conta principal, testando códigos alternativos."""
-    achadas, pend = {}, {k: candidatos(k) for k in cods}
-    for rodada in range(3):
+    achadas, pend = {}, {k: candidatos(k) + ([PROXY_ULTIMO[k]] if k in PROXY_ULTIMO else []) for k in cods}
+    usado = {}
+    for rodada in range(4):
         lote = {k: c[rodada] for k, c in pend.items() if k not in achadas and rodada < len(c)}
         if not lote:
             break
@@ -316,13 +327,14 @@ def series_por_codigo(cods, ini, alvo):
                 print("     lote de históricos: %s" % str(e)[:200])
                 continue
             for j, (k, _) in enumerate(parte):
-                if j < len(cols) and sum(1 for x in cols[j] if x) > 20:
+                if j < len(cols) and len(set(x for x in cols[j][-260:] if x)) > 20:  # série viva, não só preço repetido
+                    usado[k] = parte[j][1]
                     ult, v = None, []
                     for x in cols[j]:
                         ult = x if x else ult
                         v.append(ult)
                     achadas[k] = (ds, v)
-    return achadas
+    return achadas, usado
 
 
 def carteira_estimada(pos, series):
@@ -461,8 +473,11 @@ def main():
             print("  %s %s: composição de %s (%s, lida em %s)" % (uni, perfil, saida[uni][perfil]["fonte"], base.get("modelo"),
                                                                   saida[uni][perfil]["lido_em"]))
     for uni, cods in faltam.items():
-        achadas = series_por_codigo(sorted(cods), ini, alvo)
+        achadas, usado = series_por_codigo(sorted(cods), ini, alvo)
         series[uni].update(achadas)
+        for k, c in usado.items():
+            if k in PROXY_ULTIMO and c == PROXY_ULTIMO[k]:
+                PROXY[k] = c
         sem_dado = sorted(set(cods) - set(achadas))
         print("  Histórico de %d de %d produtos %s pela conta principal%s" % (
             len(achadas), len(cods), uni, (" · sem histórico: " + ", ".join(sem_dado)) if sem_dado else ""))
@@ -514,6 +529,8 @@ def main():
             p = {"m": metricas(ds, v)}
             if cod in PROXY:
                 p["proxy"] = PROXY[cod]
+            if p["m"] and p["m"].get("r12") == 0 and p["m"].get("v12") in (0, None):
+                p["m"] = None  # preço parado: sem histórico confiável
             if uni == "on":
                 extra = pinfo_on.get(cod) or {}
                 p["classe"] = classe_on(cod, pinfo_on, cfg)
@@ -534,11 +551,11 @@ def main():
                 if re.fullmatch(r"\d{14}", cod):
                     p["cnpj"] = cnpj_fmt(cod)
                     velho = (((ant or {}).get("prod") or {}).get("on") or {}).get(cod) or {}
-                    if velho.get("cad") and velho.get("cad_em", "") >= (alvo - dt.timedelta(days=7)).isoformat():
-                        cad, p["cad_em"] = velho["cad"], velho["cad_em"]
+                    if velho.get("cad") and velho.get("cad_v") == 2 and velho.get("cad_em", "") >= (alvo - dt.timedelta(days=7)).isoformat():
+                        cad, p["cad_em"], p["cad_v"] = velho["cad"], velho["cad_em"], 2
                     else:
                         cad = cadastro_fundo(cod, data_br)
-                        p["cad_em"] = alvo.isoformat()
+                        p["cad_em"], p["cad_v"] = alvo.isoformat(), 2
                         nfund += 1 if cad else 0
                     if cad:
                         p["cad"] = cad
