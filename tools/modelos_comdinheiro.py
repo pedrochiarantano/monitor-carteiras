@@ -67,15 +67,17 @@ def br_date(s):
         return None
 
 
-def achar_versao(chamar, tabelas, prefixo, inicio, alvo):
+def achar_versao(chamar, tabelas, prefixo, inicio, alvo, ate=1):
     """Maior número N com ModeloXxxN existente e com cota nos últimos 10 dias."""
-    nomes = ["%s%d" % (prefixo, n) for n in range(inicio, 0, -1)]
+    nomes = ["%s%d" % (prefixo, n) for n in range(inicio, ate - 1, -1)]
     for k in range(0, len(nomes), 15):  # em lotes: um lote só com nomes inexistentes volta HTTP 400
         lote = nomes[k:k + 15]
         try:
             cab, meta, _, _ = consulta(chamar, tabelas, lote, alvo - dt.timedelta(days=7), alvo)
         except Exception as e:
             print("     %s%d..%s: %s" % (prefixo, inicio - k, lote[-1][len(prefixo):], e))
+            if "nenhuma conta" in str(e):
+                raise
             continue
         for i, nome in enumerate(lote):
             ant, rec = meta.get(cab[i] if i < len(cab) else nome, (None, None))

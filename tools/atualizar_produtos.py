@@ -61,34 +61,56 @@ CLASSE_OFF_EXTRA = {"US4642852044": "Commodities", "US46137V3574": "HF & PE", "U
                     "US50077B2079": "US Equities"}
 
 
-def credenciais():
-    # as carteiras modelo (teóricas) estão na mesma conta das carteiras recomendadas de Performances
-    u = os.environ.get("COMDINHEIRO_PERF_USER") or os.environ.get("COMDINHEIRO_USER")
-    p = os.environ.get("COMDINHEIRO_PERF_PASS") or os.environ.get("COMDINHEIRO_PASS")
-    return u, p
+def contas():
+    """Conta das carteiras recomendadas (Performances) e, como alternativa, a conta principal."""
+    out = []
+    for pre in ("COMDINHEIRO_PERF", "COMDINHEIRO"):
+        u, p = os.environ.get(pre + "_USER"), os.environ.get(pre + "_PASS")
+        if u and p and (u, p) not in out:
+            out.append((u, p))
+    return out
 
 
-def chamar(url_interna, tentativas=3):
-    u, p = credenciais()
-    corpo = urllib.parse.urlencode([("username", u), ("password", p), ("URL", url_interna), ("format", "json3")]).encode()
-    err = None
-    for t in range(tentativas):
-        try:
-            req = urllib.request.Request(API, data=corpo, method="POST",
-                                         headers={"Content-Type": "application/x-www-form-urlencoded"})
-            with urllib.request.urlopen(req, timeout=300) as r:
-                return json.loads(r.read().decode("utf-8", "replace"))
-        except urllib.error.HTTPError as e:
+CONTA = {"i": 0}
+
+
+def erro_api(e):
+    try:
+        j = json.loads(e.read().decode("utf-8", "replace"))
+        j.pop("meta", None)
+        return json.dumps(j, ensure_ascii=False)[:300]
+    except Exception:
+        return ""
+
+
+def chamar(url_interna, tentativas=2):
+    cs = contas()
+    msgs = []
+    while CONTA["i"] < len(cs):
+        u, p = cs[CONTA["i"]]
+        corpo = urllib.parse.urlencode([("username", u), ("password", p), ("URL", url_interna), ("format", "json3")]).encode()
+        for t in range(tentativas):
             try:
-                corpo_err = e.read().decode("utf-8", "replace")[:300]
-            except Exception:
-                corpo_err = ""
-            err = "%s %s" % (e, corpo_err)
-            time.sleep(5 * (t + 1))
-        except Exception as e:
-            err = e
-            time.sleep(5 * (t + 1))
-    raise RuntimeError("Comdinheiro: %s" % err)
+                req = urllib.request.Request(API, data=corpo, method="POST",
+                                             headers={"Content-Type": "application/x-www-form-urlencoded"})
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    return json.loads(r.read().decode("utf-8", "replace"))
+            except urllib.error.HTTPError as e:
+                m = erro_api(e)
+                msgs.append("%s %s" % (e, m))
+                if re.search(r"limit|excede|exceed|cota de uso|usage|quota", m, re.I):
+                    print("     conta %d da Comdinheiro sem cota de uso: %s" % (CONTA["i"] + 1, m))
+                    CONTA["i"] += 1
+                    break
+                if e.code == 400:
+                    raise RuntimeError("Comdinheiro: %s" % msgs[-1])
+                time.sleep(5)
+            except Exception as e:
+                msgs.append(str(e))
+                time.sleep(5)
+        else:
+            raise RuntimeError("Comdinheiro: %s" % msgs[-1])
+    raise RuntimeError("Comdinheiro: nenhuma conta disponível (%s)" % (msgs[-1] if msgs else "sem credenciais"))
 
 
 def tabelas(j):
@@ -238,7 +260,14 @@ def classe_off(cod, info, cfg):
 
 
 # ------------------------------------------------------------------ principal
-def procurar(pre, sigs, alvo, n0=0):
+def procurar(pre, sigs, alvo, n0=0, sig0=None):
+    if n0 and sig0:
+        try:
+            nome, desde = MC.achar_versao(chamar, tabelas, pre + sig0, n0 + 3, alvo, ate=max(1, n0 - 2))
+            if nome:
+                return nome, desde
+        except Exception as e:
+            print("  %s%s: erro ao procurar (%s)" % (pre, sig0, e))
     for sig in sigs:
         try:
             nome, desde = MC.achar_versao(chamar, tabelas, pre + sig, max(INICIO_BUSCA, n0 + 5), alvo)
@@ -280,7 +309,8 @@ def main():
     for uni, pre in (("on", "ModeloOn"), ("off", "ModeloOff")):
         for perfil, sigs in PERFIS:
             ultimo = ((ant or {}).get(uni, {}).get(perfil) or {}).get("modelo") or ""
-            nome, desde = procurar(pre, sigs, alvo, int(re.sub(r"\D", "", ultimo) or 0))
+            m0 = re.match(r"^%s([A-Za-z]+)(\d+)$" % pre, ultimo)
+            nome, desde = procurar(pre, sigs, alvo, int(m0.group(2)) if m0 else 0, m0.group(1) if m0 else None)
             if not nome:
                 print("  %s %s: nenhuma versão encontrada (%s)" % (uni, perfil, "/".join(pre + s for s in sigs)))
                 continue
@@ -313,18 +343,23 @@ def main():
         raise SystemExit("Nenhuma carteira modelo encontrada na Comdinheiro.")
     saida["ref"] = max(datas_ref).isoformat() if datas_ref else alvo.isoformat()
 
-    # benchmarks
+    # benchmarks (uma consulta por mercado; se falhar, um a um)
     for uni in BENCH:
-        lst = []
-        for n, cod in BENCH[uni]:
-            try:
-                _, _, ds, cols = MC.consulta(chamar, tabelas, [cod], ini, alvo)
-                m = metricas(ds, cols[0]) if cols else None
-            except Exception as e:
-                print("Benchmark %s: erro (%s)" % (cod, e))
-                m = None
-            lst.append({"nome": n, "cod": cod, "m": m})
-        saida["bench"][uni] = lst
+        cods = [c for _, c in BENCH[uni]]
+        res = {}
+        try:
+            cab, _, ds, cols = MC.consulta(chamar, tabelas, cods, ini, alvo)
+            for i, c in enumerate(cods):
+                res[c] = metricas(ds, cols[i]) if i < len(cols) else None
+        except Exception as e:
+            print("Benchmarks %s em lote: %s; tentando um a um" % (uni, e))
+            for c in cods:
+                try:
+                    _, _, ds, cols = MC.consulta(chamar, tabelas, [c], ini, alvo)
+                    res[c] = metricas(ds, cols[0]) if cols else None
+                except Exception as e2:
+                    print("Benchmark %s: erro (%s)" % (c, e2))
+        saida["bench"][uni] = [{"nome": n, "cod": c, "m": res.get(c)} for n, c in BENCH[uni]]
 
     # produtos
     data_br = alvo.strftime("%d/%m/%Y")
@@ -337,6 +372,13 @@ def main():
             if uni == "on":
                 extra = pinfo_on.get(cod) or {}
                 p["classe"] = classe_on(cod, pinfo_on, cfg)
+                if not p["classe"] and ":" in cod:  # ativos no exterior dentro da carteira local
+                    co = classe_off(cod, pinfo_off, cfg)
+                    p["classe"] = ("Commodities" if co == "Commodities" else
+                                   "RF Internacional" if co in ("Cash Equiv <12m", "Government", "Corporate", "High Yield / EM")
+                                   else "RV Internacional")
+                    k2 = cod.split(":")[-1]
+                    extra = extra or {"nome": (pinfo_off.get(k2) or {}).get("nome") or NOMES_OFF.get(k2)}
                 for k in ("status", "liq", "exp", "obs"):
                     if extra.get(k):
                         p[k] = extra[k]
@@ -344,9 +386,14 @@ def main():
                     p["nome"] = extra["nome"]
                 if re.fullmatch(r"\d{14}", cod):
                     p["cnpj"] = cnpj_fmt(cod)
-                    cad = cadastro_fundo(cod, data_br)
+                    velho = (((ant or {}).get("prod") or {}).get("on") or {}).get(cod) or {}
+                    if velho.get("cad") and velho.get("cad_em", "") >= (alvo - dt.timedelta(days=7)).isoformat():
+                        cad, p["cad_em"] = velho["cad"], velho["cad_em"]
+                    else:
+                        cad = cadastro_fundo(cod, data_br)
+                        p["cad_em"] = alvo.isoformat()
+                        nfund += 1 if cad else 0
                     if cad:
-                        nfund += 1
                         p["cad"] = cad
                         p["nome"] = p.get("nome") or cad.get("nome")
             else:
@@ -363,7 +410,7 @@ def main():
     sem = ["%s:%s" % (u, c) for u in ("on", "off") for c, p in saida["prod"][u].items() if not p.get("classe")]
     if sem:
         print("Produtos sem classe: " + ", ".join(sem))
-    print("Cadastro de %d fundos" % nfund)
+    print("Cadastro consultado para %d fundos (os demais vêm do cache de 7 dias)" % nfund)
     cripto.gravar(arq, saida, key)
     print("Produtos até %s · onshore: %s · offshore: %s" % (
         saida["ref"], ", ".join(v["modelo"] for v in saida["on"].values()) or "-",

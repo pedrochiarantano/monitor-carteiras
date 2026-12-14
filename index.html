@@ -209,6 +209,7 @@ body.lg{background:var(--verde-etti)}
 .ftab tbody tr.fr:hover td{background:#fbfaf5}
 .prt .nm{max-width:300px}
 .prt .ob{display:block;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.prt .tp{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .ftab td.wrap{white-space:normal;min-width:320px}
 .aloc-b{display:flex;flex-direction:column;gap:10px;margin:6px 0 10px}
 .ab-l{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:12px;font-size:13px;font-weight:700}
@@ -2123,7 +2124,7 @@ function benchDe(m, nome){ return ((PRD.bench||{})[m] || []).find(b=>b.nome===no
 const CAMPOS_PR = [["mes","Mês"],["ano","Ano"],["r12","12m"],["r24","24m a.a."],["r36","36m a.a."]];
 function brlMin(v){ if (v==null) return dashF; return v>=1e6 ? "R$ " + nf1.format(v/1e6) + " mi" : "R$ " + nf0.format(v); }
 function plMi(v){ if (v==null) return dashF; return v>=1e9 ? "R$ " + nf1.format(v/1e9) + " bi" : "R$ " + nf0.format(v/1e6) + " mi"; }
-function pesoCel(w, pf){ const v = w && w[pf]; return v ? `<td class="r${pf==="Conservador"?" gs":""}">${nf1.format(v*100)}%</td>` : `<td class="r${pf==="Conservador"?" gs":""}">${dashF}</td>`; }
+function pesoCel(w, pf){ const v = w && w[pf]; return v ? `<td class="r${pf==="Conservador"?" gs":""}">${v<0.001?"&lt;0,1":nf1.format(v*100)}%</td>` : `<td class="r${pf==="Conservador"?" gs":""}">${dashF}</td>`; }
 function txPerf(s){ if (!s || /^(0|0,00|nd|não|-)$/i.test(String(s).trim())) return dashF; return esc(String(s)); }
 
 /* ---------- aba Carteira recomendada ---------- */
@@ -2152,7 +2153,7 @@ function vProdutos(){
       const st = pr.status && !/^ok$/i.test(pr.status) ? ` <span class="pill" data-tip="Status na análise de produtos">${esc(pr.status)}</span>` : "";
       t += `<tr class="fr"><td><span class="nm" title="${esc(nome)}">${esc(nome)}${st}</span>${idl?`<span class="id">${esc(idl)}</span>`:""}</td>${PERFIS_P.map(pf=>pesoCel(x.w, pf)).join("")}`;
       if (off) t += `<td class="gs small">${esc(pr.bolsa||"")}${pr.ticker?` <span class="muted">${esc(pr.ticker)}</span>`:""}</td>`;
-      else t += `<td class="r gs">${cad.aplic_min!=null?brlMin(cad.aplic_min):dashF}</td><td class="r">${cad.tx_adm!=null?nf2.format(cad.tx_adm*100)+"%":dashF}</td><td>${txPerf(cad.tx_perf)}</td><td class="small">${esc(cad.bench||"")||dashF}</td><td class="small">${esc(cad.resgate||pr.liq||"")||dashF}</td><td class="r">${cad.pl!=null?plMi(cad.pl):dashF}</td>`;
+      else t += `<td class="r gs">${cad.aplic_min!=null?brlMin(cad.aplic_min):dashF}</td><td class="r">${cad.tx_adm!=null?nf2.format(cad.tx_adm*100)+"%":dashF}</td><td class="small"><span class="tp"${cad.tx_perf?` data-tip="${esc(cad.tx_perf)}"`:""}>${txPerf(cad.tx_perf)}</span></td><td class="small">${esc(cad.bench||"")||dashF}</td><td class="small">${esc(cad.resgate||pr.liq||"")||dashF}</td><td class="r">${cad.pl!=null?plMi(cad.pl):dashF}</td>`;
       t += CAMPOS_PR.map((cc,i)=>`<td class="r${i===0?" gs":""}">${rt(mm[cc[0]])}</td>`).join("") + `<td class="r">${rt(mm.v12,1)}</td>`;
       const ob = off ? (pr.desc||"") : [pr.exp, pr.obs].filter(Boolean).join(" · ");
       const lam = off && pr.lamina ? ` <a href="${esc(pr.lamina)}" target="_blank" rel="noopener noreferrer">lâmina</a>` : "";
