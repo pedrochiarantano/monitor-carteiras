@@ -207,6 +207,17 @@ body.lg{background:var(--verde-etti)}
 .ftab tr.bm td:first-child{background:#f6f8f3}
 .ftab tr.tot td:first-child{background:var(--creme-2)}
 .ftab tbody tr.fr:hover td{background:#fbfaf5}
+.prt .nm{max-width:300px}
+.prt .ob{display:block;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.ftab td.wrap{white-space:normal;min-width:320px}
+.aloc-b{display:flex;flex-direction:column;gap:10px;margin:6px 0 10px}
+.ab-l{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:12px;font-size:13px;font-weight:700}
+.ab-b{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--creme-2)}
+.ab-b i{display:block;height:100%;box-shadow:inset -2px 0 0 var(--card)}
+i.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:0}
+.coms{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px 20px}
+.com p{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--ink-corpo)}
+@media (max-width:600px){.ab-l{grid-template-columns:1fr;gap:4px}}
 .q{display:inline-block;min-width:30px;text-align:center;border-radius:9999px;font-size:11.5px;font-weight:700;padding:1px 6px;color:var(--verde-etti)}
 .q1{background:#d3eedf}.q2{background:#eef2ee}.q3{background:var(--creme-2);box-shadow:inset 0 0 0 1px var(--pessego)}.q4{background:var(--pessego)}
 .fdet-bg{position:fixed;inset:0;background:rgba(27,58,30,.28);z-index:39}
@@ -352,6 +363,10 @@ details.simadv summary{cursor:pointer;font-size:12.5px;font-weight:700;margin-bo
     <div class="sd-grp" data-grp="p">
       <button data-secao="p" title="Performances" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 18.5 9.5 12l3.5 3.5L20 7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h5v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Performances</span><svg class="car" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="sd-sub"><a href="#performance" data-v="performance">Resultado</a><a href="#risco" data-v="risco">Risco e volatilidade</a><a href="#mensal" data-v="mensal">Retornos mensais</a></div>
+    </div>
+    <div class="sd-grp" data-grp="r">
+      <button data-secao="r" title="Produtos" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3.2 20 7.5 12 11.8 4 7.5z" fill="currentColor"/><path d="m4 12 8 4.3 8-4.3M4 16.5l8 4.3 8-4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Produtos</span><svg class="car" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="sd-sub"><a href="#produtos" data-v="produtos">Carteira recomendada</a><a href="#prodclasses" data-v="prodclasses">Classes e comitê</a></div>
     </div>
     <div class="sd-grp" data-grp="s">
       <button data-secao="s" title="Simulação" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="8" y="6" width="8" height="3.2" rx="1" fill="currentColor"/><circle cx="9" cy="13" r="1.1" fill="currentColor"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/><circle cx="15" cy="13" r="1.1" fill="currentColor"/><circle cx="9" cy="17" r="1.1" fill="currentColor"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/><circle cx="15" cy="17" r="1.1" fill="currentColor"/></svg><span>Simulação</span><svg class="car" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -1007,6 +1022,7 @@ function render(){
   if (!CFG || !POS.length) return;
   if (SEC_F.has(S.view)) { S.secao = "f"; S.ultF = S.view; }
   else if (SEC_P.has(S.view)) { S.secao = "p"; S.ultP = S.view; }
+  else if (SEC_R.has(S.view)) { S.secao = "r"; S.ultR = S.view; }
   else if (SEC_S.has(S.view)) { S.secao = "s"; S.ultS = S.view; }
   else if (S.view!=="acesso") { S.secao = "c"; S.ultC = S.view; }
   const fs = S.secao!=="c", ac = S.view==="acesso";
@@ -1014,9 +1030,9 @@ function render(){
   document.querySelectorAll("#segUni button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.uni===S.uni));
   document.querySelectorAll("[data-secao]").forEach(b=>b.setAttribute("aria-pressed", !ac && b.dataset.secao===S.secao));
   document.getElementById("segUni").style.display = fs || ac ? "none" : "";
-  document.getElementById("segPerf").style.display = S.secao==="p" && !ac ? "" : "none";
+  document.getElementById("segPerf").style.display = (S.secao==="p" || S.secao==="r") && !ac ? "" : "none";
   document.querySelectorAll("#segPerf button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.pmod===P.mod));
-  document.getElementById("view").classList.toggle("wide", S.view==="fundos" || S.view==="fiis");
+  document.getElementById("view").classList.toggle("wide", S.view==="fundos" || S.view==="fiis" || S.view==="produtos");
   document.querySelectorAll("#side .sd-grp").forEach(g=>{ const k = g.dataset.grp, ab = k===S.secao ? !S.grpFechado : !!(S.grpAberto||{})[k];
     g.classList.toggle("aberto", ab); g.querySelector("button").setAttribute("aria-expanded", ab); });
   document.querySelectorAll("#tabs a, #side a[data-v]").forEach(a=>{ if (a.dataset.v===S.view) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
@@ -1037,7 +1053,7 @@ function render(){
 }
 function cabecalho(){
   const sub = document.getElementById("hdrSub"), ft = document.getElementById("foot");
-  document.getElementById("hdrTit").textContent = S.view==="acesso" ? "Acesso" : S.secao==="f" ? "Fundos" : S.secao==="p" ? "Performances" : S.secao==="s" ? "Simulação" : "Carteiras";
+  document.getElementById("hdrTit").textContent = S.view==="acesso" ? "Acesso" : S.secao==="f" ? "Fundos" : S.secao==="p" ? "Performances" : S.secao==="r" ? "Produtos" : S.secao==="s" ? "Simulação" : "Carteiras";
   if (S.view==="acesso"){
     sub.textContent = "Usuários, senha e gravação no GitHub";
     ft.innerHTML = "Etti Partners | Uso interno e confidencial.";
@@ -1047,6 +1063,9 @@ function cabecalho(){
   } else if (S.secao==="s"){
     sub.textContent = "Projeção de longevidade patrimonial";
     ft.innerHTML = "Etti Partners | Uso interno e confidencial. Simulação ilustrativa, com premissas informadas pelo usuário.";
+  } else if (S.secao==="r"){
+    sub.textContent = PRD ? `Cotas até ${dtBR(PRD.ref)} · atualizado em ${dtBR((PRD.gerado_em||"").slice(0,10))} ${(PRD.gerado_em||"").slice(11,16)}` : "";
+    ft.innerHTML = `Etti Partners | Uso interno e confidencial. Fontes: Comdinheiro (carteiras modelo ${PRD?esc(PERFIS_P.map(n=>(PRD[P.mod][n]||{}).modelo).filter(Boolean).join(", ")):""}, Histórico de Cotação e cadastro dos fundos) e planilhas de análise de produtos do comitê. Pesos estimados pela composição diária da carteira modelo. Rentabilidade passada não é garantia de rentabilidade futura.`;
   } else if (S.secao==="p"){
     PF = PFS[P.mod] || null;
     sub.textContent = PF ? `Cotas até ${dtBR(PF.ref)} · atualizado em ${dtBR((PF.gerado_em||"").slice(0,10))} ${(PF.gerado_em||"").slice(11,16)}` : "";
@@ -1726,7 +1745,7 @@ document.addEventListener("click", e=>{
   const t = e.target.closest("button,[data-fsort],[data-isort],[data-fclose]"); if (!t) return;
   const d = t.dataset;
   if (d.secao && d.secao===S.secao && S.view!=="acesso"){ S.grpFechado = !S.grpFechado; render(); return; }
-  if (d.secao){ S.grpFechado = false; irPara(d.secao==="f" ? (S.ultF||"fundos") : d.secao==="p" ? (S.ultP||"performance") : d.secao==="s" ? (S.ultS||"alocacao") : (S.ultC||"painel")); return; }
+  if (d.secao){ S.grpFechado = false; irPara(d.secao==="f" ? (S.ultF||"fundos") : d.secao==="p" ? (S.ultP||"performance") : d.secao==="r" ? (S.ultR||"produtos") : d.secao==="s" ? (S.ultS||"alocacao") : (S.ultC||"painel")); return; }
   if (d.fgrp){ F.grupo = d.fgrp; F.classe = ""; render(); return; }
   if (t.id==="sdToggle"){ const m = !document.body.classList.contains("sd-min"); document.body.classList.toggle("sd-min", m); try { localStorage.setItem("etti_menu_min", m?"1":""); } catch (x) {} return; }
   if (d.fsort){ const k = d.fsort; F.sort = {k, d: F.sort.k===k ? -F.sort.d : (k==="nome"||k==="rank"?1:-1)}; render(); return; }
@@ -2048,6 +2067,155 @@ document.addEventListener("click", e=>{
   if (d.pagr){ S.pAgr = S.pAgr === false; render(); return; }
 });
 VIEWS.performance = vPerf; VIEWS.risco = vRiscoP; VIEWS.mensal = vMensal;
+
+/* =====================================================================
+   Produtos · carteira recomendada (carteiras modelo da Comdinheiro) por classe de ativo
+   ===================================================================== */
+const SEC_R = new Set(["produtos","prodclasses"]);
+let PRD = null, prdCarga = null, prdErro = null;
+const PR = {perfil:"todos", aberto:{}};
+const EXTRA_CL = {on:[], off:["Currencies"]};
+function carregarProd(){
+  if (prdCarga) return prdCarga;
+  prdCarga = lerJSON("data/produtos.enc").then(decifrar).then(x=>{ PRD = x; })
+    .catch(e=>{ prdErro = /404|produtos\.enc/.test(e.message||"") ? "ainda não gerado" : e.message; }).then(()=>render());
+  return prdCarga;
+}
+function semProd(tit){
+  if (PRD) return null;
+  if (!prdErro) carregarProd();
+  return cabec("Produtos", tit, "") + `<div class="card"><div class="empty">${prdErro ? (prdErro==="ainda não gerado" ? "Os produtos aparecem aqui depois da próxima atualização automática." : `Os produtos não carregaram (${esc(prdErro)}).`) : "Carregando produtos…"}</div></div>`;
+}
+/* classes na ordem do Hub; produtos com peso em cada perfil */
+function prodEstrutura(m){
+  const U = PRD[m] || {}, prods = (PRD.prod||{})[m] || {}, sec = m==="off" ? "offshore" : "onshore";
+  const ordem = (CFG[sec].classes || []).concat(EXTRA_CL[m]);
+  const pesos = {};
+  PERFIS_P.forEach(pf=>((U[pf]||{}).pos||[]).forEach(p=>{ (pesos[p.k] = pesos[p.k] || {})[pf] = p.w; }));
+  const grupos = {};
+  Object.keys(pesos).forEach(k=>{ const pr = prods[k] || {}, c = pr.classe || "Outros";
+    (grupos[c] = grupos[c] || []).push({k, p:pr, w:pesos[k], curto:prodCurto(m, k, pr)}); });
+  const cls = ordem.filter(c=>grupos[c]).concat(Object.keys(grupos).filter(c=>!ordem.includes(c)));
+  cls.forEach(c=>grupos[c].sort((a,b)=>((b.w.Moderado||0)-(a.w.Moderado||0)) || ((b.w.Arrojado||0)-(a.w.Arrojado||0)) || ((b.w.Conservador||0)-(a.w.Conservador||0))));
+  const tot = {}; cls.forEach(c=>{ tot[c] = {}; PERFIS_P.forEach(pf=>tot[c][pf] = grupos[c].reduce((a,x)=>a+(x.w[pf]||0),0)); });
+  return {cls, grupos, tot, U};
+}
+function prodCurto(m, k, pr){
+  if (pr.cnpj) return pr.cnpj;
+  if (pr.isin) return pr.isin + (pr.ticker ? " · " + pr.ticker + (pr.bolsa ? " " + pr.bolsa : "") : "");
+  const t = /^(NTNB|NTNF|LFT|LTN|NTNC)_\d{8}_(\d{2})(\d{2})(\d{4})$/.exec(k);
+  if (t){ const mm = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+t[3]-1]; return {NTNB:"NTN-B",NTNF:"NTN-F",LFT:"LFT",LTN:"LTN",NTNC:"NTN-C"}[t[1]] + " " + mm + "/" + t[4]; }
+  return k.replace(/^(US|IE):/, "");
+}
+function prodNome(m, x){
+  const pr = x.p;
+  if (pr.nome) return pr.nome;
+  if (/^(NTNB|NTNF|LFT|LTN|NTNC)_/.test(x.k)) return "Tesouro " + x.curto;
+  return x.curto;
+}
+/* média ponderada dos produtos da classe, no perfil escolhido (Moderado quando "todos") */
+function prodClasseRet(g, pf, campo){
+  let s = 0, w = 0;
+  g.forEach(x=>{ const v = x.p.m && x.p.m[campo], ww = x.w[pf] || 0; if (v!=null && ww){ s += v*ww; w += ww; } });
+  return w ? s/w : null;
+}
+function benchDe(m, nome){ return ((PRD.bench||{})[m] || []).find(b=>b.nome===nome); }
+const CAMPOS_PR = [["mes","Mês"],["ano","Ano"],["r12","12m"],["r24","24m a.a."],["r36","36m a.a."]];
+function brlMin(v){ if (v==null) return dashF; return v>=1e6 ? "R$ " + nf1.format(v/1e6) + " mi" : "R$ " + nf0.format(v); }
+function plMi(v){ if (v==null) return dashF; return v>=1e9 ? "R$ " + nf1.format(v/1e9) + " bi" : "R$ " + nf0.format(v/1e6) + " mi"; }
+function pesoCel(w, pf){ const v = w && w[pf]; return v ? `<td class="r${pf==="Conservador"?" gs":""}">${nf1.format(v*100)}%</td>` : `<td class="r${pf==="Conservador"?" gs":""}">${dashF}</td>`; }
+function txPerf(s){ if (!s || /^(0|0,00|nd|não|-)$/i.test(String(s).trim())) return dashF; return esc(String(s)); }
+
+/* ---------- aba Carteira recomendada ---------- */
+function vProdutos(){
+  const sp = semProd("Carteira recomendada"); if (sp) return sp;
+  const m = P.mod, off = m==="off", E = prodEstrutura(m), U = E.U;
+  if (!E.cls.length) return cabec("Produtos", "Carteira recomendada", "") + `<div class="card"><div class="empty">Nenhuma carteira modelo ${off?"offshore":"onshore"} encontrada na Comdinheiro.</div></div>`;
+  const bn = off ? "T-Bill (BIL)" : "CDI", B = benchDe(m, bn), Bm = B && B.m || {};
+  let h = cabec("Produtos", "Carteira recomendada", `Produtos de cada classe nas carteiras modelo ${off?"offshore":"onshore"} · cotas até ${dtBR(PRD.ref)}`);
+  h += `<div class="tiles">${PERFIS_P.map(pf=>{ const u = U[pf]; if (!u) return `<div class="tile"><div class="k" style="color:${COR_P[pf]}">${pf}</div><div class="v">–</div><div class="s">sem carteira modelo</div></div>`;
+    const mm = u.m || {}, n = (u.pos||[]).length;
+    return `<div class="tile"><div class="k" style="color:${COR_P[pf]}">${pf}</div><div class="v">${rt(mm.ano)}</div><div class="s">no ano · ${esc(off?"T-Bill":"CDI")}+ ${ppF(mm.ano!=null && Bm.ano!=null ? mm.ano - Bm.ano : null)}<br>${rt(mm.r12)} em 12 meses · ${n} produtos · ${esc(u.modelo)}</div></div>`; }).join("")}</div>`;
+  const filtro = `<div class="flt" style="margin:0">${[["todos","Todos os perfis"]].concat(PERFIS_P.map(p=>[p,p])).map(([v,l])=>`<button class="chipbtn" data-prperf="${v}" aria-pressed="${PR.perfil===v}">${l}</button>`).join("")}</div>`;
+  const vis = x => PR.perfil==="todos" || (x.w[PR.perfil]||0) > 0;
+  const nCol = off ? 14 : 19;
+  let t = `<div class="tw ft"><table class="ftab fx prt"><thead><tr><th>Produto</th>${PERFIS_P.map((p,i)=>`<th class="r${i===0?" gs":""}" style="color:#fff">${p.slice(0,4)}.</th>`).join("")}`;
+  t += off ? `<th class="gs">Bolsa</th>` : `<th class="r gs">Aplic. mín.</th><th class="r">Taxa adm.</th><th>Taxa perf.</th><th>Benchmark</th><th>Resgate</th><th class="r">PL</th>`;
+  t += `${CAMPOS_PR.map((c,i)=>`<th class="r${i===0?" gs":""}">${c[1]}</th>`).join("")}<th class="r">Vol 12m</th><th class="gs">${off?"Descrição":"Observação"}</th></tr></thead><tbody>`;
+  E.cls.forEach(c=>{
+    const g = E.grupos[c].filter(vis); if (!g.length) return;
+    const tc = E.tot[c];
+    t += `<tr class="gh"><td colspan="${nCol}"><span class="ghl">${esc(c)}<span class="gm">${PERFIS_P.map(pf=>`${pf}: ${tc[pf]?nf1.format(tc[pf]*100)+"%":"–"}`).join(" · ")}</span></span></td></tr>`;
+    g.forEach(x=>{
+      const pr = x.p, mm = pr.m || {}, cad = pr.cad || {};
+      const nome = prodNome(m, x), idl = nome===x.curto ? "" : x.curto;
+      const st = pr.status && !/^ok$/i.test(pr.status) ? ` <span class="pill" data-tip="Status na análise de produtos">${esc(pr.status)}</span>` : "";
+      t += `<tr class="fr"><td><span class="nm" title="${esc(nome)}">${esc(nome)}${st}</span>${idl?`<span class="id">${esc(idl)}</span>`:""}</td>${PERFIS_P.map(pf=>pesoCel(x.w, pf)).join("")}`;
+      if (off) t += `<td class="gs small">${esc(pr.bolsa||"")}${pr.ticker?` <span class="muted">${esc(pr.ticker)}</span>`:""}</td>`;
+      else t += `<td class="r gs">${cad.aplic_min!=null?brlMin(cad.aplic_min):dashF}</td><td class="r">${cad.tx_adm!=null?nf2.format(cad.tx_adm*100)+"%":dashF}</td><td>${txPerf(cad.tx_perf)}</td><td class="small">${esc(cad.bench||"")||dashF}</td><td class="small">${esc(cad.resgate||pr.liq||"")||dashF}</td><td class="r">${cad.pl!=null?plMi(cad.pl):dashF}</td>`;
+      t += CAMPOS_PR.map((cc,i)=>`<td class="r${i===0?" gs":""}">${rt(mm[cc[0]])}</td>`).join("") + `<td class="r">${rt(mm.v12,1)}</td>`;
+      const ob = off ? (pr.desc||"") : [pr.exp, pr.obs].filter(Boolean).join(" · ");
+      const lam = off && pr.lamina ? ` <a href="${esc(pr.lamina)}" target="_blank" rel="noopener noreferrer">lâmina</a>` : "";
+      t += `<td class="gs small"><span class="ob"${ob?` data-tip="${esc(ob)}"`:""}>${esc(ob)||(lam?"":dashF)}</span>${lam}</td></tr>`;
+    });
+    // linha da classe (média ponderada dos produtos) e benchmark da classe
+    const pfc = PR.perfil==="todos" ? "Moderado" : PR.perfil, bnc = (PRD.bench_classe[m]||{})[c], bc = bnc && benchDe(m, bnc), bm = bc && bc.m || {};
+    const nVaz = off ? 1 : 6;
+    t += `<tr class="bm"><td>Classe · média ponderada (${pfc})</td>${PERFIS_P.map((p,i)=>`<td class="r${i===0?" gs":""}"></td>`).join("")}${"<td></td>".repeat(nVaz).replace("<td>","<td class=\"gs\">")}${CAMPOS_PR.map((cc,i)=>`<td class="r${i===0?" gs":""}">${rt(prodClasseRet(g, pfc, cc[0]))}</td>`).join("")}<td class="r"></td><td class="gs"></td></tr>`;
+    if (bc) t += `<tr class="bm"><td>${esc(bnc)}</td>${PERFIS_P.map((p,i)=>`<td class="r${i===0?" gs":""}"></td>`).join("")}${"<td></td>".repeat(nVaz).replace("<td>","<td class=\"gs\">")}${CAMPOS_PR.map((cc,i)=>`<td class="r${i===0?" gs":""}">${rt(bm[cc[0]])}</td>`).join("")}<td class="r">${rt(bm.v12,1)}</td><td class="gs"></td></tr>`;
+  });
+  t += `</tbody></table></div>`;
+  h += `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h2>Produtos por classe</h2><p class="sub">Pesos na carteira modelo de cada perfil · retornos até ${dtBR(PRD.ref)}${off?" em dólar":""}</p></div>${filtro}</div>${t}
+    <p class="fonte">Pesos: composição atual das carteiras modelo da Comdinheiro (${PERFIS_P.map(pf=>U[pf]?esc(U[pf].modelo):"").filter(Boolean).join(", ")}). Retornos de 24 e 36 meses anualizados; vol 12m anualizada. ${off?"Descrições e lâminas da planilha da carteira recomendada offshore.":"Aplicação mínima, taxas, benchmark, resgate e PL: cadastro dos fundos na Comdinheiro; observações da análise de produtos do comitê."}</p></div>`;
+  return h;
+}
+
+/* ---------- aba Classes e comitê ---------- */
+function vProdClasses(){
+  const sp = semProd("Classes e comitê"); if (sp) return sp;
+  const m = P.mod, off = m==="off", E = prodEstrutura(m), U = E.U, I = (PRD.info||{})[m] || {};
+  let h = cabec("Produtos", "Classes e comitê", `Alocação por classe das carteiras modelo ${off?"offshore":"onshore"}, retorno das classes contra o benchmark e decisões do comitê`);
+  // alocação por classe: barras empilhadas por perfil
+  const cores = ["#224725","#13a678","#3f73ad","#cf7d45","#8a6bb0","#c9a227","#5aa9a0","#b5534d","#7d8a3a","#9a9a9a","#4b6d8f"];
+  const corDe = {}; E.cls.forEach((c,i)=>corDe[c] = cores[i % cores.length]);
+  let barras = `<div class="aloc-b">`;
+  PERFIS_P.forEach(pf=>{ if (!U[pf]) return; barras += `<div class="ab-l"><span style="color:${COR_P[pf]}">${pf}</span><div class="ab-b">${E.cls.map(c=>{ const w = E.tot[c][pf]||0; return w>0.0005 ? `<i style="width:${w*100}%;background:${corDe[c]}" data-tip="${esc(c)}: ${nf1.format(w*100)}%"></i>` : ""; }).join("")}</div></div>`; });
+  barras += `</div><div class="legend">${E.cls.map(c=>`<span><i style="background:${corDe[c]}"></i>${esc(c)}</span>`).join("")}</div>`;
+  const pfc = PR.perfil==="todos" ? "Moderado" : PR.perfil;
+  let t = `<div class="tw" style="max-height:none"><table class="ftab"><thead><tr><th>Classe</th>${PERFIS_P.map((p,i)=>`<th class="r${i===0?" gs":""}">${p}</th>`).join("")}<th class="r">Produtos</th><th class="gs">Benchmark</th>${[["mes","Mês"],["ano","Ano"],["r12","12m"]].map((c,i)=>`<th class="r${i===0?" gs":""}">${c[1]}</th><th class="r" data-tip="Retorno da classe menos o benchmark">vs bench</th>`).join("")}</tr></thead><tbody>`;
+  E.cls.forEach(c=>{
+    const g = E.grupos[c], bnc = (PRD.bench_classe[m]||{})[c], bc = bnc && benchDe(m, bnc), bm = bc && bc.m || {};
+    t += `<tr><td><i class="sw" style="background:${corDe[c]}"></i><b>${esc(c)}</b></td>${PERFIS_P.map((pf,i)=>`<td class="r${i===0?" gs":""}">${E.tot[c][pf]?nf1.format(E.tot[c][pf]*100)+"%":dashF}</td>`).join("")}<td class="r">${g.length}</td><td class="gs small">${esc(bnc||"")||dashF}</td>`;
+    ["mes","ano","r12"].forEach((k,i)=>{ const r = prodClasseRet(g, pfc, k), b = bm[k]; t += `<td class="r${i===0?" gs":""}">${rt(r)}</td><td class="r">${r!=null&&b!=null?ppF(r-b):dashF}</td>`; });
+    t += `</tr>`;
+  });
+  t += `<tr class="tot"><td><b>Total</b></td>${PERFIS_P.map((pf,i)=>`<td class="r${i===0?" gs":""}"><b>${U[pf]?nf1.format(E.cls.reduce((a,c)=>a+(E.tot[c][pf]||0),0)*100)+"%":dashF}</b></td>`).join("")}<td class="r">${E.cls.reduce((a,c)=>a+E.grupos[c].length,0)}</td><td class="gs"></td>${"<td></td><td></td>".repeat(3)}</tr></tbody></table></div>`;
+  const filtro = `<div class="flt" style="margin:0">${PERFIS_P.map(p=>`<button class="chipbtn" data-prperf="${p}" aria-pressed="${pfc===p}">${p}</button>`).join("")}</div>`;
+  h += `<div class="card"><h2>Alocação por classe</h2><p class="sub">Soma dos pesos dos produtos de cada classe</p>${barras}</div>`;
+  h += `<div class="card mt"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h2>Classes contra o benchmark</h2><p class="sub">Retorno da classe = média dos produtos ponderada pelos pesos do perfil ${pfc}</p></div>${filtro}</div>${t}</div>`;
+  // comitê
+  if (!off){
+    const com = I.comentarios || {};
+    const cs = E.cls.filter(c=>com[c]).concat(Object.keys(com).filter(c=>!E.cls.includes(c)));
+    if (cs.length) h += `<div class="card mt"><h2>Comentários do comitê</h2><p class="sub">Análise de produtos de ${dtBR(I.data_comentarios)}</p><div class="coms">${cs.map(c=>`<div class="com"><b><i class="sw" style="background:${corDe[c]||"#9a9a9a"}"></i>${esc(c)}</b><p>${esc(com[c].texto)}</p></div>`).join("")}</div></div>`;
+    const mov = I.movimentacoes || {};
+    const lin = []; Object.keys(mov).forEach(c=>mov[c].forEach(([d,tx])=>lin.push([d,c,tx]))); lin.sort((a,b)=>b[0].localeCompare(a[0]));
+    if (lin.length) h += `<div class="card mt"><h2>Movimentações recentes</h2><p class="sub">Histórico das planilhas de cada classe</p><div class="tw" style="max-height:420px"><table class="ftab"><thead><tr><th>Data</th><th>Classe</th><th>Movimentação</th></tr></thead><tbody>${lin.slice(0,40).map(([d,c,tx])=>`<tr><td>${dtBR(d)}</td><td>${esc(c)}</td><td class="wrap">${esc(tx)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  } else {
+    const dec = I.decisoes || [], tem = I.temas || [];
+    if (tem.length) h += `<div class="card mt"><h2>Temas da carteira</h2><p class="sub">Posição do Moderado em relação à carteira estratégica</p><div class="tw" style="max-height:none"><table class="ftab"><thead><tr><th>Tema</th><th class="r">Moderado vs estratégica</th></tr></thead><tbody>${tem.map(([v,tx])=>`<tr><td>${esc(tx)}</td><td class="r">${ppF(v)}</td></tr>`).join("")}</tbody></table></div></div>`;
+    if (dec.length) h += `<div class="card mt"><h2>Decisões do comitê</h2><p class="sub">Carteira recomendada offshore</p><div class="tw" style="max-height:none"><table class="ftab"><thead><tr><th>Data</th><th>Decisão</th></tr></thead><tbody>${dec.map(([d,tx])=>`<tr><td>${dtBR(d)}</td><td class="wrap">${esc(tx)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  }
+  // benchmarks
+  const bms = (PRD.bench||{})[m] || [];
+  if (bms.length) h += `<div class="card mt"><h2>Benchmarks</h2><div class="tw" style="max-height:none"><table class="ftab"><thead><tr><th>Benchmark</th>${CAMPOS_PR.map((c,i)=>`<th class="r${i===0?" gs":""}">${c[1]}</th>`).join("")}<th class="r">Vol 12m</th></tr></thead><tbody>${bms.map(b=>{ const bm = b.m||{}; return `<tr><td><b>${esc(b.nome)}</b></td>${CAMPOS_PR.map((c,i)=>`<td class="r${i===0?" gs":""}">${rt(bm[c[0]])}</td>`).join("")}<td class="r">${rt(bm.v12,1)}</td></tr>`; }).join("")}</tbody></table></div><p class="fonte">Fonte: Comdinheiro (Histórico de Cotação)${off?", ETFs em dólar":""}. Retornos de 24 e 36 meses anualizados.</p></div>`;
+  return h;
+}
+document.addEventListener("click", e=>{
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.prperf){ PR.perfil = t.dataset.prperf; render(); }
+});
+VIEWS.produtos = vProdutos; VIEWS.prodclasses = vProdClasses;
 
 /* rentabilidade da carteira do cliente desde o início da gestão (cotas da Comdinheiro, mês corrente parcial) */
 let CT = null, ctCarga = null, ctErro = null;
@@ -2514,6 +2682,7 @@ async function iniciar(){
   const h = location.hash.slice(1); S.view = VIEWS[h] ? h : "painel";
   if (SEC_F.has(S.view)) carregarFundos();
   if (SEC_P.has(S.view)) carregarPerf();
+  if (SEC_R.has(S.view)) carregarProd();
   render();
 }
 document.getElementById("formLogin").addEventListener("submit", async e=>{

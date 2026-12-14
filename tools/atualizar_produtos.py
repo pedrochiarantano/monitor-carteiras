@@ -79,9 +79,11 @@ def chamar(url_interna, tentativas=3):
             with urllib.request.urlopen(req, timeout=300) as r:
                 return json.loads(r.read().decode("utf-8", "replace"))
         except urllib.error.HTTPError as e:
-            err = e
-            if e.code == 400:
-                break
+            try:
+                corpo_err = e.read().decode("utf-8", "replace")[:300]
+            except Exception:
+                corpo_err = ""
+            err = "%s %s" % (e, corpo_err)
             time.sleep(5 * (t + 1))
         except Exception as e:
             err = e

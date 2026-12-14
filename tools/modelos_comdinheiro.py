@@ -74,7 +74,8 @@ def achar_versao(chamar, tabelas, prefixo, inicio, alvo):
         lote = nomes[k:k + 15]
         try:
             cab, meta, _, _ = consulta(chamar, tabelas, lote, alvo - dt.timedelta(days=7), alvo)
-        except Exception:
+        except Exception as e:
+            print("     %s%d..%s: %s" % (prefixo, inicio - k, lote[-1][len(prefixo):], e))
             continue
         for i, nome in enumerate(lote):
             ant, rec = meta.get(cab[i] if i < len(cab) else nome, (None, None))
