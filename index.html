@@ -368,7 +368,7 @@ details.simadv summary{cursor:pointer;font-size:12.5px;font-weight:700;margin-bo
   <nav class="sd-nav">
     <div class="sd-grp" data-grp="c">
       <button data-secao="c" title="Carteiras" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z" fill="currentColor"/></svg><span>Carteiras</span><svg class="car" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="sd-sub"><a href="#painel" data-v="painel">Painel</a><a href="#cliente" data-v="cliente">Carteiras</a><a href="#alertas" data-v="alertas">Alertas<span class="badge" id="bAl"></span></a><a href="#liquidez" data-v="liquidez">Liquidez e vencimentos</a><a href="#modelo" data-v="modelo">Modelo de Alocação e IPS</a><a href="#classificacao" data-v="classificacao">Classificação</a></div>
+      <div class="sd-sub"><a href="#painel" data-v="painel">Gerencial</a><a href="#cliente" data-v="cliente">Carteiras</a><a href="#alertas" data-v="alertas">Alertas<span class="badge" id="bAl"></span></a><a href="#liquidez" data-v="liquidez">Liquidez e vencimentos</a><a href="#modelo" data-v="modelo">Modelo de Alocação e IPS</a><a href="#classificacao" data-v="classificacao">Classificação</a></div>
     </div>
     <div class="sd-grp" data-grp="f">
       <button data-secao="f" title="Fundos" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="5.5" y="11" width="3" height="7" rx="1" fill="currentColor"/><rect x="10.5" y="6" width="3" height="12" rx="1" fill="currentColor"/><rect x="15.5" y="9" width="3" height="9" rx="1" fill="currentColor"/></svg><span>Fundos</span><svg class="car" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -675,7 +675,7 @@ function vPainel(){
   const on = Object.values(M.ports).filter(p=>p.uni==="on"), off = Object.values(M.ports).filter(p=>p.uni==="off");
   const subAum = S.uni==="all" ? `Onshore ${compacto(on.reduce((s,p)=>s+p.aum,0),"BRL")} · Offshore ${compacto(off.reduce((s,p)=>s+p.aum,0),"USD")}`
                : `${ps.length} carteiras`;
-  let h = cabec("Carteiras", "Painel", `${ps.length} carteiras · ${fora ? `${fora} de ${comIPS} com IPS fora da banda` : "todas dentro da banda do IPS"} · posições de ${dtBR(META.data_analise)}`);
+  let h = cabec("Carteiras", "Gerencial", `${ps.length} carteiras · ${fora ? `${fora} de ${comIPS} com IPS fora da banda` : "todas dentro da banda do IPS"} · posições de ${dtBR(META.data_analise)}`);
   h += `<div class="tiles">
     <div class="tile dest"><div class="k">Patrimônio sob gestão</div><div class="v">${compacto(tot,ccy)}</div><div class="s">${subAum}</div></div>
     <div class="tile"><div class="k">Carteiras</div><div class="v">${ps.length}</div><div class="s">${comIPS} com IPS ou perfil</div></div>
