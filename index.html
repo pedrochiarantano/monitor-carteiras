@@ -642,19 +642,42 @@ function colunas(items, fmtCap, fmtTip, o){
   return `<div class="cols" role="img" aria-label="${esc(items.map(i=>i.label+": "+fmtTip(i.v,i)).join("; "))}">` + items.map(i=>`<div class="c" data-tip="${esc(i.label)}\n${esc(fmtTip(i.v,i))}"><em>${i.v>0&&(!top||top.has(i))?esc(fmtCap(i.v,i)):""}</em><i style="height:${i.v>0?Math.max(2,i.v/mx*150):0}px"></i></div>`).join("")
     + `</div><div class="colx${o.xEvery?" esp":""}">` + items.map((i,n)=>`<span title="${esc(i.label)}">${!o.xEvery||n%o.xEvery===0?esc(i.label):""}</span>`).join("") + `</div>`;
 }
-function linha(pts, ccy){
+function linha(pts, ccy, o){
   if (pts.length < 2) return `<div class="empty small">O histórico começa a se formar a cada atualização diária.</div>`;
-  const W=560,H=190,L=56,R=16,T=16,B=26;
-  const xs = pts.map((p,i)=>i), ys = pts.map(p=>p.v);
-  let mn = Math.min(...ys), mx = Math.max(...ys); const pad=(mx-mn)*0.15||mx*0.02; mn-=pad; mx+=pad;
-  const X = i => L + (W-L-R)*(pts.length===1?0.5:i/(pts.length-1)), Y = v => T + (H-T-B)*(1-(v-mn)/(mx-mn));
-  const ticks = [0,0.5,1].map(t=>mn+(mx-mn)*t);
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc("Evolução do patrimônio: " + pts.map(p=>dtBR(p.d)+" "+moeda(p.v,ccy)).join("; "))}">`;
-  ticks.forEach(t=>{ s += `<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e8ebe4" stroke-width="1"/><text x="${L-8}" y="${Y(t)+4}" font-size="11" text-anchor="end" fill="#5f645f">${esc(compacto(t,ccy).replace(/^R\$ |^US\$ /,""))}</text>`; });
-  s += `<polyline fill="none" stroke="#224725" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map((p,i)=>X(i)+","+Y(p.v)).join(" ")}"/>`;
-  pts.forEach((p,i)=>{ s += `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${i===pts.length-1?5:3.5}" fill="#224725" stroke="#fff" stroke-width="2" data-tip="${dtBR(p.d)}\n${esc(moeda(p.v,ccy))}"/>`;
-    if (i===0 || i===pts.length-1 || pts.length<=8) s += `<text x="${X(i)}" y="${H-8}" font-size="11" text-anchor="middle" fill="#5f645f">${dtBR(p.d).slice(0,5)}</text>`; });
-  const u = pts[pts.length-1]; s += `<text x="${X(pts.length-1)-8}" y="${Y(u.v)-10}" font-size="12" font-weight="700" text-anchor="end" fill="#224725">${esc(compacto(u.v,ccy))}</text>`;
+  o = o || {};
+  const W = o.W || 1120, H = o.H || 300, L = 64, R = 24, T = 28, B = 32;
+  const t = pts.map(p=>new Date(p.d+"T12:00:00").getTime()), t0 = t[0], t1 = t[t.length-1];
+  const ys = pts.map(p=>p.v);
+  // escala do eixo Y com passos "redondos"
+  let mn = Math.min(...ys), mx = Math.max(...ys); if (mx===mn){ mn *= 0.98; mx *= 1.02; }
+  const bruto = (mx-mn)/4, pot = Math.pow(10, Math.floor(Math.log10(bruto))), passo = [1,2,2.5,5,10].map(m=>m*pot).find(m=>m>=bruto);
+  mn = Math.floor(mn/passo)*passo; mx = Math.ceil(mx/passo)*passo;
+  const ticks = []; for (let v = mn; v <= mx + passo/2; v += passo) ticks.push(v);
+  const X = ms => L + (W-L-R)*((ms-t0)/((t1-t0)||1)), Y = v => T + (H-T-B)*(1-(v-mn)/((mx-mn)||1));
+  const div = mx >= 1e9 ? [1e9," bi"] : mx >= 1e6 ? [1e6," mi"] : mx >= 1e3 ? [1e3," mil"] : [1,""];
+  const dec = passo/div[0] < 1 ? 1 : 0;
+  const rot = v => (dec ? nf1 : nf0).format(v/div[0]) + div[1];
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="${esc("Evolução do patrimônio: " + pts.map(p=>dtBR(p.d)+" "+moeda(p.v,ccy)).join("; "))}">`;
+  ticks.forEach(v=>{ s += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e8ebe4" stroke-width="1"/><text x="${L-10}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="#5f645f">${rot(v)}</text>`; });
+  // datas no eixo X: até ~7 rótulos, sem sobreposição
+  const nRot = Math.max(2, Math.min(pts.length, Math.floor((W-L-R)/90)));
+  const marcas = []; for (let k = 0; k < nRot; k++){ const alvo = t0 + (t1-t0)*k/(nRot-1); let j = 0; t.forEach((x,i)=>{ if (Math.abs(x-alvo) < Math.abs(t[j]-alvo)) j = i; }); if (!marcas.includes(j)) marcas.push(j); }
+  marcas.forEach(j=>{ const x = X(t[j]); s += `<line x1="${x}" x2="${x}" y1="${H-B}" y2="${H-B+4}" stroke="#c9cfc4"/><text x="${x}" y="${H-B+18}" font-size="11" text-anchor="${j===0?"start":j===pts.length-1?"end":"middle"}" fill="#5f645f">${dtBR(pts[j].d).slice(0,5)}</text>`; });
+  const linhaP = pts.map((p,i)=>X(t[i]).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ");
+  s += `<polygon fill="#224725" fill-opacity="0.06" points="${X(t0)},${Y(mn)} ${linhaP} ${X(t1)},${Y(mn)}"/>`;
+  // trechos sem posições por mais de uma semana ficam tracejados
+  let seg = [0];
+  const desenha = (a, b, trac) => { s += `<polyline fill="none" stroke="#224725" stroke-width="2"${trac?` stroke-dasharray="4 5" stroke-opacity="0.6"`:""} stroke-linejoin="round" stroke-linecap="round" points="${pts.slice(a, b+1).map((p,i)=>X(t[a+i]).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ")}"/>`; };
+  let ini = 0;
+  for (let i = 1; i < pts.length; i++){
+    if (t[i]-t[i-1] > 7*864e5){ if (i-1 > ini) desenha(ini, i-1, false); desenha(i-1, i, true); ini = i; }
+  }
+  if (pts.length-1 > ini) desenha(ini, pts.length-1, false);
+  const pontos = pts.length <= 40;
+  pts.forEach((p,i)=>{ const x = X(t[i]), y = Y(p.v), ult = i===pts.length-1;
+    if (pontos || ult) s += `<circle cx="${x}" cy="${y}" r="${ult?4.5:3}" fill="#224725" stroke="#fff" stroke-width="1.5"/>`;
+    s += `<rect x="${x-8}" y="${T}" width="16" height="${H-T-B}" fill="transparent" data-tip="${dtBR(p.d)}\n${esc(moeda(p.v,ccy))}"/>`; });
+  const u = pts[pts.length-1]; s += `<text x="${X(t1)}" y="${Math.max(12, Y(u.v)-12)}" font-size="12" font-weight="700" text-anchor="end" fill="#224725">${esc(compacto(u.v,ccy))}</text>`;
   return s + `</svg>`;
 }
 
@@ -707,7 +730,7 @@ function vPainel(){
     if (S.uni!=="all" && S.uni!==uni) return;
     hp[x.d] = (hp[x.d]||0) + (S.uni==="all" && off_ ? x.v*(META.ptax||0) : x.v); });
   const pts = Object.keys(hp).sort().map(d=>({d, v:hp[d]}));
-  const cardEvol = `<div class="card"><h2>Evolução do patrimônio</h2>${linha(pts, ccy)}</div>`;
+  const cardEvol = `<div class="card"><h2>Evolução do patrimônio</h2>${pts.length>1?`<p class="sub">${dtBR(pts[0].d)} a ${dtBR(pts[pts.length-1].d)} · ${S.uni==="all"?"offshore convertido pela PTAX mais recente":S.uni==="off"?"em dólar":"em reais"}</p>`:""}${linha(pts, ccy, innerWidth < 700 ? {W:400, H:260} : S.uni==="all" ? {W:560, H:340} : {W:1120, H:300})}</div>`;
   if (S.uni==="all") h += `<div class="grid g2">${cardAloc("on")}${cardAloc("off")}</div><div class="grid g2 mt">${cardBancos}${cardEvol}</div>`;
   else h += `<div class="grid g2">${cardAloc(S.uni)}${cardBancos}</div><div class="mt">${cardEvol}</div>`;
   // tabela
@@ -1412,6 +1435,8 @@ function vFundos(){
 function ajustarAltura(){ const tw = document.querySelector(".tw.ft"); if (!tw) return;
   const topo = tw.getBoundingClientRect().top + window.scrollY; tw.style.height = Math.max(360, innerHeight - topo - 14) + "px"; }
 window.addEventListener("resize", ()=>{ clearTimeout(window._ajT); window._ajT = setTimeout(ajustarAltura, 120); });
+let _estreita = innerWidth < 700;
+window.addEventListener("resize", ()=>{ const e = innerWidth < 700; if (e !== _estreita){ _estreita = e; if (S.view==="painel") render(); } });
 
 /* aba FIIs */
 const COLS_I = [
