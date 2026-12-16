@@ -2114,7 +2114,7 @@ function prodEstrutura(m){
   return {cls, grupos, tot, U};
 }
 function prodCurto(m, k, pr){
-  if (k==="_resto") return "";
+  if (k==="_resto" || k==="CDI") return "";
   if (pr.cnpj) return pr.cnpj;
   if (pr.isin) return pr.isin + (pr.ticker ? " · " + pr.ticker + (pr.bolsa ? " " + pr.bolsa : "") : "");
   const t = /^(NTNB|NTNF|LFT|LTN|NTNC)_[^_]+_(\d{2})(\d{2})(\d{4})$/i.exec(k);

@@ -238,7 +238,22 @@ CLASSE_ON_EXTRA = {"CDI": "Pós Crédito", "CDII11": "Pós Crédito", "KNDI11": 
                    "IFRI11": "Pós Crédito", "JURO11": "Inflação", "SMAL11": "Ações Brasil", "DIVO11": "Ações Brasil",
                    "BOVA11": "Ações Brasil", "16617768000149": "Ações Brasil", "23565803000199": "Multimercados & PE",
                    "35828684000107": "Multimercados & PE", "SPXR11": "RV Internacional", "USDB11": "RF Internacional"}
-NOMES_ON = {"CDI": "LCA / LCI AAA (referência: CDI)"}
+NOMES_ON = {"CDI": "LCA / LCI AAA (referência: 89% CDI)"}
+# o CDI da carteira modelo representa LCA/LCI AAA, que rendem 89% do CDI
+FRACAO_CDI = {"CDI": 0.89}
+
+
+def fracao_indice(ds, v, f):
+    """Número-índice que rende a fração f do retorno diário de v."""
+    out, ult, val = [], None, None
+    for x in v:
+        if x and ult:
+            val *= 1 + f * (x / ult - 1)
+        elif x and val is None:
+            val = 100.0
+        out.append(val)
+        ult = x or ult
+    return ds, out
 
 
 def classe_on(cod, info, cfg):
@@ -481,6 +496,9 @@ def main():
         sem_dado = sorted(set(cods) - set(achadas))
         print("  Histórico de %d de %d produtos %s pela conta principal%s" % (
             len(achadas), len(cods), uni, (" · sem histórico: " + ", ".join(sem_dado)) if sem_dado else ""))
+    for k, f in FRACAO_CDI.items():
+        if k in series["on"]:
+            series["on"][k] = fracao_indice(*series["on"][k], f)
     # carteira estimada (pesos fixos, rebalanceamento diário) para as composições não lidas agora
     for uni in ("on", "off"):
         for perfil, v in saida[uni].items():
