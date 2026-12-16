@@ -289,6 +289,68 @@ def classe_off(cod, info, cfg):
     return ac.get(k) or ac.get(cod) or CLASSE_OFF_EXTRA.get(k)
 
 
+# ------------------------------------------------------------------ duration (Pré Fixado e Inflação)
+TIPO_TIT = {"NTNB": "NTN-B", "NTNF": "NTN-F", "LTN": "LTN", "NTNC": "NTN-C"}
+CLASSES_DUR = ("Pré Fixado", "Inflação")
+
+
+def duracoes_titulos(cods, alvo):
+    """Duration de Macaulay (anos de 252 d.u.) dos títulos públicos pela taxa indicativa ANBIMA."""
+    import tempfile
+    import atualizar_duracoes as AD
+    import duracao_fundos as DF
+    try:
+        ms, d = AD.anbima("ms", alvo)
+    except BaseException as e:
+        print("Duration dos títulos: arquivo ANBIMA indisponível (%s)" % e)
+        return {}, None
+    with tempfile.TemporaryDirectory() as tmp:
+        f_ms, f_db = os.path.join(tmp, "ms.txt"), os.path.join(tmp, "db.txt")
+        open(f_ms, "wb").write(ms)
+        open(f_db, "w").close()
+        tit, _ = DF.carregar_anbima(f_ms, f_db)
+    out = {}
+    for c in cods:
+        m = re.match(r"^(NTNB|NTNF|LTN|NTNC)_[^_]*_(\d{2})(\d{2})(\d{4})$", c)
+        if not m:
+            continue
+        venc = dt.date(int(m.group(4)), int(m.group(3)), int(m.group(2)))
+        try:
+            out[c] = round(DF.dur_titulo(TIPO_TIT[m.group(1)], venc, d, tit), 2)
+        except Exception as e:
+            print("Duration %s: %s" % (c, e))
+    return out, d
+
+
+def duracoes_fundos(dados, key, cfg):
+    """Durations dos fundos e ETFs: manuais do Hub (config) e estimadas pela carteira na CVM (duracoes.enc)."""
+    out = {}
+    for x in cripto.ler(os.path.join(dados, "duracoes.enc"), key, []) or []:
+        if x.get("du") is None:
+            continue
+        for k in (x.get("a"), re.sub(r"\D", "", x.get("cnpj") or "")):
+            if k:
+                out.setdefault(k, (x["du"], x.get("metodo")))
+    for k, v in ((cfg.get("onshore") or {}).get("durManual") or {}).items():
+        try:
+            out[re.sub(r"\D", "", k) if re.match(r"^\d{2}\.", k) else k] = (float(v), "Duration manual do Hub")
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
+def duracao_ima(pasta, key):
+    """Duration dos índices IMA (ANBIMA, em dias úteis) gravada pelo Monitor de Fundos."""
+    f = cripto.ler(os.path.join(pasta, "fundos.enc"), key, {}) or {}
+    out = {}
+    for k, v in (f.get("duration_ima") or {}).items():
+        if not v:
+            continue
+        v = v * 1000 if v < 100 else v  # "2.372" lido como 2,372: são 2.372 dias úteis
+        out[k] = round(v / 252, 2)
+    return out
+
+
 # ------------------------------------------------------------------ principal
 # códigos alternativos para buscar o histórico de um produto na conta principal
 TICKER_US = {"US4642852044": "IAU", "US46137V3574": "RSP", "US78467X1090": "DIA", "US50077B2079": "KTOS"}
@@ -589,6 +651,23 @@ def main():
                 if re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", k):
                     p["isin"] = k
             saida["prod"][uni][cod] = p
+    # duration dos produtos de Pré Fixado e Inflação
+    alvos = [c for c, p in saida["prod"]["on"].items() if p.get("classe") in CLASSES_DUR]
+    dtit, d_ms = duracoes_titulos(alvos, alvo)
+    dfun = duracoes_fundos(dados, key, cfg)
+    for c in alvos:
+        p = saida["prod"]["on"][c]
+        if c in dtit:
+            p["dur"], p["dur_fonte"] = dtit[c], "Taxa indicativa ANBIMA de %s" % d_ms.strftime("%d/%m/%Y")
+        elif c in dfun:
+            p["dur"], p["dur_fonte"] = round(dfun[c][0], 2), dfun[c][1]
+    print("Duration: %d de %d produtos de Pré Fixado e Inflação%s" % (
+        sum(1 for c in alvos if "dur" in saida["prod"]["on"][c]), len(alvos),
+        (" · sem duration: " + ", ".join(c for c in alvos if "dur" not in saida["prod"]["on"][c])) or ""))
+    ima = duracao_ima(pasta, key)
+    for b in saida["bench"].get("on", []):
+        if b["nome"] == "IMA-B" and ima.get("IMA-B"):
+            b["dur"] = ima["IMA-B"]
     sem = ["%s:%s" % (u, c) for u in ("on", "off") for c, p in saida["prod"][u].items() if not p.get("classe")]
     if sem:
         print("Produtos sem classe: " + ", ".join(sem))

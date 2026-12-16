@@ -210,6 +210,7 @@ body.lg{background:var(--verde-etti)}
 .ftab.prt{table-layout:fixed;width:100%;min-width:980px}
 .prt col.c-w{width:76px}
 .prt col.c-m{width:86px}
+.prt col.c-d{width:96px}
 .prt th{padding:9px 12px;vertical-align:bottom}
 .prt td{padding:0 12px;height:42px;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
 .prt th:first-child,.prt td:first-child{padding-left:14px}
@@ -219,7 +220,7 @@ body.lg{background:var(--verde-etti)}
 .ftab.prt tr.gh td{height:34px;padding:0 14px;position:static;box-shadow:none;overflow:visible}
 .ftab.prt tr.bm td{height:32px}
 .ftab.prt tbody tr.gh:not(:first-child) td{border-top:10px solid var(--card)}
-@media (max-width:600px){.ftab.prt{min-width:800px}.prt col.c-pr{width:190px}.prt col.c-w{width:62px}.prt col.c-m{width:74px}.prt td,.prt th{padding-left:8px;padding-right:8px}}
+@media (max-width:600px){.ftab.prt{min-width:800px}.prt col.c-pr{width:190px}.prt col.c-w{width:62px}.prt col.c-m{width:74px}.prt col.c-d{width:84px}.prt td,.prt th{padding-left:8px;padding-right:8px}}
 .prt .ob{display:block;max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .prt .tp{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .ftab td.wrap{white-space:normal;min-width:320px}
@@ -2147,12 +2148,13 @@ function vProdutos(){
   if (!E.cls.length) return cabec("Produtos", "Produtos Recomendados", "") + `<div class="card"><div class="empty">Nenhuma carteira modelo ${off?"offshore":"onshore"} encontrada na Comdinheiro.</div></div>`;
   let h = cabec("Produtos", "Produtos Recomendados", `Produtos de cada classe nas carteiras modelo ${off?"offshore":"onshore"} · cotas até ${dtBR(PRD.ref)}`);
   const vis = () => true;
-  const nCol = 10;
+  const nCol = 11;
   const met = mm => CAMPOS_PR.map((cc,i)=>`<td class="r${i===0?" gs":""}">${rt(mm[cc[0]])}</td>`).join("") + `<td class="r">${rt(mm.v12,1)}</td>`;
-  const cg = `<colgroup><col class="c-pr">${PERFIS_P.map(()=>`<col class="c-w">`).join("")}${CAMPOS_PR.map(()=>`<col class="c-m">`).join("")}<col class="c-m"></colgroup>`;
+  const cg = `<colgroup><col class="c-pr">${PERFIS_P.map(()=>`<col class="c-w">`).join("")}${CAMPOS_PR.map(()=>`<col class="c-m">`).join("")}<col class="c-m"><col class="c-d"></colgroup>`;
   let t = `<div class="tw ft"><table class="ftab prt">${cg}<thead><tr><th>Produto</th>${PERFIS_P.map((p,i)=>`<th class="r${i===0?" gs":""}">${p.slice(0,4)}.</th>`).join("")}${CAMPOS_PR.map((c,i)=>`<th class="r${i===0?" gs":""}">${c[1]}</th>`).join("")}<th class="r">Vol 12m</th>`;
-  t += `</tr></thead><tbody>`;
-  const vazias = "";
+  t += `<th class="r gs" data-tip="Duration de Macaulay, em anos (Pré Fixado e Inflação)">Duration</th></tr></thead><tbody>`;
+  const durCel = (d, tip) => `<td class="r gs"${tip?` data-tip="${esc(tip)}"`:""}>${d!=null ? nf1.format(d)+" anos" : ""}</td>`;
+  const temDur = c => c==="Pré Fixado" || c==="Inflação";
   E.cls.forEach(c=>{
     if (c==="Outros") return;  // parcela não identificada na composição
     const g = E.grupos[c].filter(vis); if (!g.length) return;
@@ -2163,14 +2165,16 @@ function vProdutos(){
       const nome = prodNome(m, x), idl = nome===x.curto ? "" : x.curto;
       const st = pr.status && !/^ok$/i.test(pr.status) ? ` <span class="pill" data-tip="Status na análise de produtos">${esc(pr.status)}</span>` : "";
       t += `<tr class="fr"><td><span class="nm" title="${esc(nome)}">${esc(nome)}${st}</span>${idl?`<span class="id">${esc(idl)}</span>`:""}</td>${PERFIS_P.map(pf=>pesoCel(x.w, pf)).join("")}${met(mm)}`;
-      t += `</tr>`;
+      t += durCel(temDur(c) ? pr.dur : null, pr.dur_fonte) + `</tr>`;
     });
     // linha da classe (média ponderada dos produtos) e benchmark da classe
     const pfc = "Moderado", bnc = (PRD.bench_classe[m]||{})[c], bc = bnc && benchDe(m, bnc), bm = bc && bc.m || {};
     const pesosV = PERFIS_P.map((p,i)=>`<td class="r${i===0?" gs":""}"></td>`).join("");
     const mc = {}; CAMPOS_PR.forEach(cc=>mc[cc[0]] = prodClasseRet(g, pfc, cc[0]));
-    t += `<tr class="bm"><td>Classe · média ponderada (${pfc})</td>${pesosV}${met(mc).replace(/<td class="r">[^<]*<\/td>$/, '<td class="r"></td>')}${vazias}</tr>`;
-    if (bc) t += `<tr class="bm"><td>${esc(bnc)}</td>${pesosV}${met(bm)}${vazias}</tr>`;
+    let dm = null;
+    if (temDur(c)){ let sd = 0, sw = 0; g.forEach(x=>{ const w = x.w[pfc]||0; if (w && x.p.dur!=null){ sd += w*x.p.dur; sw += w; } }); dm = sw ? sd/sw : null; }
+    t += `<tr class="bm"><td>Classe · média ponderada (${pfc})</td>${pesosV}${met(mc).replace(/<td class="r">[^<]*<\/td>$/, '<td class="r"></td>')}${durCel(dm)}</tr>`;
+    if (bc) t += `<tr class="bm"><td>${esc(bnc)}</td>${pesosV}${met(bm)}${durCel(temDur(c) ? bc.dur : null, bc.dur!=null ? "Duration ANBIMA do índice" : "")}</tr>`;
   });
   t += `</tbody></table></div>`;
   h += `<div class="card">${t}
