@@ -207,7 +207,19 @@ body.lg{background:var(--verde-etti)}
 .ftab tr.bm td:first-child{background:#f6f8f3}
 .ftab tr.tot td:first-child{background:var(--creme-2)}
 .ftab tbody tr.fr:hover td{background:#fbfaf5}
-.prt .nm{max-width:440px}
+.ftab.prt{table-layout:fixed;width:100%;min-width:980px}
+.prt col.c-w{width:76px}
+.prt col.c-m{width:86px}
+.prt th{padding:9px 12px;vertical-align:bottom}
+.prt td{padding:0 12px;height:42px;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
+.prt th:first-child,.prt td:first-child{padding-left:14px}
+.prt th:last-child,.prt td:last-child{padding-right:14px}
+.prt .nm{max-width:100%;line-height:1.3}
+.prt .id{line-height:1.3;margin-top:1px}
+.ftab.prt tr.gh td{height:34px;padding:0 14px;position:static;box-shadow:none;overflow:visible}
+.ftab.prt tr.bm td{height:32px}
+.ftab.prt tbody tr.gh:not(:first-child) td{border-top:10px solid var(--card)}
+@media (max-width:600px){.ftab.prt{min-width:800px}.prt col.c-pr{width:190px}.prt col.c-w{width:62px}.prt col.c-m{width:74px}.prt td,.prt th{padding-left:8px;padding-right:8px}}
 .prt .ob{display:block;max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .prt .tp{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .ftab td.wrap{white-space:normal;min-width:320px}
@@ -2137,7 +2149,8 @@ function vProdutos(){
   const vis = () => true;
   const nCol = 10;
   const met = mm => CAMPOS_PR.map((cc,i)=>`<td class="r${i===0?" gs":""}">${rt(mm[cc[0]])}</td>`).join("") + `<td class="r">${rt(mm.v12,1)}</td>`;
-  let t = `<div class="tw ft"><table class="ftab prt"><thead><tr><th>Produto</th>${PERFIS_P.map((p,i)=>`<th class="r${i===0?" gs":""}">${p.slice(0,4)}.</th>`).join("")}${CAMPOS_PR.map((c,i)=>`<th class="r${i===0?" gs":""}">${c[1]}</th>`).join("")}<th class="r">Vol 12m</th>`;
+  const cg = `<colgroup><col class="c-pr">${PERFIS_P.map(()=>`<col class="c-w">`).join("")}${CAMPOS_PR.map(()=>`<col class="c-m">`).join("")}<col class="c-m"></colgroup>`;
+  let t = `<div class="tw ft"><table class="ftab prt">${cg}<thead><tr><th>Produto</th>${PERFIS_P.map((p,i)=>`<th class="r${i===0?" gs":""}">${p.slice(0,4)}.</th>`).join("")}${CAMPOS_PR.map((c,i)=>`<th class="r${i===0?" gs":""}">${c[1]}</th>`).join("")}<th class="r">Vol 12m</th>`;
   t += `</tr></thead><tbody>`;
   const vazias = "";
   E.cls.forEach(c=>{
@@ -2160,7 +2173,7 @@ function vProdutos(){
     if (bc) t += `<tr class="bm"><td>${esc(bnc)}</td>${pesosV}${met(bm)}${vazias}</tr>`;
   });
   t += `</tbody></table></div>`;
-  h += `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><p class="sub">Pesos na carteira modelo de cada perfil · retornos até ${dtBR(PRD.ref)}${off?" em dólar":""}</p></div></div>${t}
+  h += `<div class="card"><p class="sub" style="margin:0 0 12px">Pesos na carteira modelo de cada perfil · retornos até ${dtBR(PRD.ref)}${off?" em dólar":""}</p>${t}
     <p class="fonte">Pesos: composição atual das carteiras modelo da Comdinheiro (${PERFIS_P.map(pf=>U[pf]?esc(U[pf].modelo):"").filter(Boolean).join(", ")}). Retornos de 24 e 36 meses anualizados; vol 12m anualizada.${off?" Produtos sem histórico próprio usam um ETF do mesmo índice.":""}</p></div>`;
   return h;
 }
