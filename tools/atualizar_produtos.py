@@ -651,6 +651,26 @@ def main():
                 if re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", k):
                     p["isin"] = k
             saida["prod"][uni][cod] = p
+    # sem cota na Comdinheiro: mantém os retornos da última atualização em vez de apagá-los
+    mantidos = 0
+    for uni in ("on", "off"):
+        velhos = ((ant or {}).get("prod") or {}).get(uni) or {}
+        for c, p in saida["prod"][uni].items():
+            if p.get("m") is None and (velhos.get(c) or {}).get("m"):
+                p["m"], p["m_antigo"] = velhos[c]["m"], True
+                mantidos += 1
+        for perfil, v in saida[uni].items():
+            vv = ((ant or {}).get(uni) or {}).get(perfil) or {}
+            if v.get("m") is None and vv.get("m"):
+                v["m"] = vv["m"]
+        bv = {b["nome"]: b for b in ((ant or {}).get("bench") or {}).get(uni, [])}
+        for b in saida["bench"].get(uni, []):
+            if b.get("m") is None and (bv.get(b["nome"]) or {}).get("m"):
+                b["m"] = bv[b["nome"]]["m"]
+    if mantidos:
+        print("Retornos mantidos da atualização anterior para %d produtos (Comdinheiro sem cota)" % mantidos)
+        if ant and ant.get("ref") and mantidos >= sum(len(saida["prod"][u]) for u in ("on", "off")) - 2:
+            saida["ref"] = ant["ref"]
     # duration dos produtos de Pré Fixado e Inflação
     alvos = [c for c, p in saida["prod"]["on"].items() if p.get("classe") in CLASSES_DUR]
     dtit, d_ms = duracoes_titulos(alvos, alvo)
@@ -663,7 +683,7 @@ def main():
             p["dur"], p["dur_fonte"] = round(dfun[c][0], 2), dfun[c][1]
     print("Duration: %d de %d produtos de Pré Fixado e Inflação%s" % (
         sum(1 for c in alvos if "dur" in saida["prod"]["on"][c]), len(alvos),
-        (" · sem duration: " + ", ".join(c for c in alvos if "dur" not in saida["prod"]["on"][c])) or ""))
+        "".join(" · sem duration: " + ", ".join(f) for f in [[c for c in alvos if "dur" not in saida["prod"]["on"][c]]] if f)))
     ima = duracao_ima(pasta, key)
     for b in saida["bench"].get("on", []):
         if b["nome"] == "IMA-B" and ima.get("IMA-B"):
