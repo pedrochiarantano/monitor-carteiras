@@ -2173,7 +2173,7 @@ function vProdutos(){
     if (bc) t += `<tr class="bm"><td>${esc(bnc)}</td>${pesosV}${met(bm)}${vazias}</tr>`;
   });
   t += `</tbody></table></div>`;
-  h += `<div class="card"><p class="sub" style="margin:0 0 12px">Pesos na carteira modelo de cada perfil · retornos até ${dtBR(PRD.ref)}${off?" em dólar":""}</p>${t}
+  h += `<div class="card">${t}
     <p class="fonte">Pesos: composição atual das carteiras modelo da Comdinheiro (${PERFIS_P.map(pf=>U[pf]?esc(U[pf].modelo):"").filter(Boolean).join(", ")}). Retornos de 24 e 36 meses anualizados; vol 12m anualizada.${off?" Produtos sem histórico próprio usam um ETF do mesmo índice.":""}</p></div>`;
   return h;
 }
