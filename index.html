@@ -2148,12 +2148,12 @@ function vProdutos(){
   if (!E.cls.length) return cabec("Produtos", "Produtos Recomendados", "") + `<div class="card"><div class="empty">Nenhuma carteira modelo ${off?"offshore":"onshore"} encontrada na Comdinheiro.</div></div>`;
   let h = cabec("Produtos", "Produtos Recomendados", `Produtos de cada classe nas carteiras modelo ${off?"offshore":"onshore"} · cotas até ${dtBR(PRD.ref)}`);
   const vis = () => true;
-  const nCol = 11;
+  const nCol = off ? 10 : 11;
   const met = mm => CAMPOS_PR.map((cc,i)=>`<td class="r${i===0?" gs":""}">${rt(mm[cc[0]])}</td>`).join("") + `<td class="r">${rt(mm.v12,1)}</td>`;
-  const cg = `<colgroup><col class="c-pr">${PERFIS_P.map(()=>`<col class="c-w">`).join("")}${CAMPOS_PR.map(()=>`<col class="c-m">`).join("")}<col class="c-m"><col class="c-d"></colgroup>`;
+  const cg = `<colgroup><col class="c-pr">${PERFIS_P.map(()=>`<col class="c-w">`).join("")}${CAMPOS_PR.map(()=>`<col class="c-m">`).join("")}<col class="c-m">${off?"":`<col class="c-d">`}</colgroup>`;
   let t = `<div class="tw ft"><table class="ftab prt">${cg}<thead><tr><th>Produto</th>${PERFIS_P.map((p,i)=>`<th class="r${i===0?" gs":""}">${p.slice(0,4)}.</th>`).join("")}${CAMPOS_PR.map((c,i)=>`<th class="r${i===0?" gs":""}">${c[1]}</th>`).join("")}<th class="r">Vol 12m</th>`;
-  t += `<th class="r gs" data-tip="Duration de Macaulay, em anos (Pré Fixado e Inflação)">Duration</th></tr></thead><tbody>`;
-  const durCel = (d, tip) => `<td class="r gs"${tip?` data-tip="${esc(tip)}"`:""}>${d!=null ? nf1.format(d)+" anos" : ""}</td>`;
+  t += `${off?"":`<th class="r gs" data-tip="Duration de Macaulay, em anos (Pré Fixado e Inflação)">Duration</th>`}</tr></thead><tbody>`;
+  const durCel = (d, tip) => off ? "" : `<td class="r gs"${tip?` data-tip="${esc(tip)}"`:""}>${d!=null ? nf1.format(d)+" anos" : ""}</td>`;
   const temDur = c => c==="Pré Fixado" || c==="Inflação";
   E.cls.forEach(c=>{
     if (c==="Outros") return;  // parcela não identificada na composição
