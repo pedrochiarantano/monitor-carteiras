@@ -2134,8 +2134,6 @@ function vProdutos(){
   const m = P.mod, off = m==="off", E = prodEstrutura(m), U = E.U;
   if (!E.cls.length) return cabec("Produtos", "Produtos Recomendados", "") + `<div class="card"><div class="empty">Nenhuma carteira modelo ${off?"offshore":"onshore"} encontrada na Comdinheiro.</div></div>`;
   let h = cabec("Produtos", "Produtos Recomendados", `Produtos de cada classe nas carteiras modelo ${off?"offshore":"onshore"} · cotas até ${dtBR(PRD.ref)}`);
-  const lidas = PERFIS_P.map(pf=>U[pf]).filter(u=>u && u.fonte && u.fonte!=="comdinheiro");
-  if (lidas.length) h += `<div class="card" style="padding:10px 16px;margin-bottom:var(--gutter)"><p class="small" style="margin:0">Composição ${lidas.length===3?"":"de parte das carteiras "}lida da Comdinheiro em ${dtBR(lidas[0].lido_em)}${PERFIS_P.some(pf=>U[pf] && /^Planilha/.test(U[pf].modelo||""))?" (Arrojado: planilha da carteira recomendada)":""}. A leitura diária das carteiras modelo volta assim que a conta da Comdinheiro tiver cota de uso; os retornos dos produtos seguem atualizados.</p></div>`;
   const vis = () => true;
   const nCol = 10;
   const met = mm => CAMPOS_PR.map((cc,i)=>`<td class="r${i===0?" gs":""}">${rt(mm[cc[0]])}</td>`).join("") + `<td class="r">${rt(mm.v12,1)}</td>`;
@@ -2143,6 +2141,7 @@ function vProdutos(){
   t += `</tr></thead><tbody>`;
   const vazias = "";
   E.cls.forEach(c=>{
+    if (c==="Outros") return;  // parcela não identificada na composição
     const g = E.grupos[c].filter(vis); if (!g.length) return;
     const tc = E.tot[c];
     t += `<tr class="gh"><td colspan="${nCol}"><span class="ghl">${esc(c)}<span class="gm">${PERFIS_P.map(pf=>`${pf}: ${tc[pf]?nf1.format(tc[pf]*100)+"%":"–"}`).join(" · ")}</span></span></td></tr>`;
@@ -2161,7 +2160,7 @@ function vProdutos(){
     if (bc) t += `<tr class="bm"><td>${esc(bnc)}</td>${pesosV}${met(bm)}${vazias}</tr>`;
   });
   t += `</tbody></table></div>`;
-  h += `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h2>Produtos por classe</h2><p class="sub">Pesos na carteira modelo de cada perfil · retornos até ${dtBR(PRD.ref)}${off?" em dólar":""}</p></div></div>${t}
+  h += `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><p class="sub">Pesos na carteira modelo de cada perfil · retornos até ${dtBR(PRD.ref)}${off?" em dólar":""}</p></div></div>${t}
     <p class="fonte">Pesos: composição atual das carteiras modelo da Comdinheiro (${PERFIS_P.map(pf=>U[pf]?esc(U[pf].modelo):"").filter(Boolean).join(", ")}). Retornos de 24 e 36 meses anualizados; vol 12m anualizada.${off?" Produtos sem histórico próprio usam um ETF do mesmo índice.":""}</p></div>`;
   return h;
 }
